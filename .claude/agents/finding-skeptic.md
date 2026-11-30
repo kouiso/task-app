@@ -1,0 +1,1 @@
+../../prompt/agents/finding-skeptic.md

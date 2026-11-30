@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "skills": {
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy"
+    },
+    "meiseki": {
+      "source": "bamboo-nova/meiseki",
+      "commit": "6ecbea4bfaf0474f21f6b243bfe316396a12419c",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/meiseki/SKILL.md",
+      "computedHash": "11d5ba8102d0137bd39d94f3486336a330f3986ba428ef7cc7324dc11680112a",
+      "installMode": "copy"
+    },
+    "no-ai-slop-ja": {
+      "source": "53able/no-ai-slop-ja",
+      "commit": "1773df932be3a13d576bfe15cc116720e6788323",
+      "sourceType": "github",
+      "skillPath": "skills/no-ai-slop-ja/SKILL.md",
+      "computedHash": "c4e6ab6a9885337c86342ad6e92c8733dad81def12abc2e46e7c76ad9efd1958",
+      "installMode": "copy"
+    },
+    "pdf": {
+      "source": "anthropics/skills",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "sourceType": "github",
+      "skillPath": "skills/pdf/SKILL.md",
+      "computedHash": "c9c58ce1e1c334d4beb50dfe97aee27aee1d074aed17b3aa1df03b8982028200",
+      "installMode": "copy"
+    },
+    "yomiyasu": {
+      "source": "nanaism/yomiyasu",
+      "commit": "3979c750b5e1fe9892bd47bb354f0fb51d534ff2",
+      "sourceType": "github",
+      "skillPath": "skills/yomiyasu/SKILL.md",
+      "computedHash": "cbce4c2feb9fe12deea34ed6b9c65c04fc218bff71f4e35b1b6a62a2e80aca1e",
+      "installMode": "copy"
+    }
+  }
+}

@@ -19,6 +19,15 @@ cd "$REPO_ROOT"
 violations=0
 LC_ALL=C
 
+# npx skills が書く skills-lock.json に載る skill 名（1行に1つ）。整形の仕方に依存せず JSON として読む。
+# 毎ファイルで起動しないよう、ここで1回だけ読む。lock が無い・壊れている時は空にして、例外を認めない
+LOCKED_SKILLS="$(node -e '
+try {
+  const lock = JSON.parse(require("node:fs").readFileSync("skills-lock.json", "utf8"));
+  console.log(Object.keys(lock.skills ?? {}).join("\n"));
+} catch {}
+' 2>/dev/null || true)"
+
 is_exempt() {
   local path="$1"
   local basename
@@ -61,6 +70,19 @@ is_exempt() {
   # patch-package生成物: <pkg>+<version>.patch (@scope含む)
   case "$path" in
     patches/*.patch) return 0 ;;
+  esac
+
+  # npx skills で上流から入れた skill。skills-lock.json に載る名前だけを、上流のファイル名のまま通す
+  # (SKILL.md が FORMS.md などを名前で参照し、LICENSE も上流の名前で残す必要があるので改名しない)。
+  # AGENTS.md の例外の書き方と同じく、名前をここへ固定で書かず lock を正本にする
+  case "$path" in
+    .claude/skills/*/*)
+      local skill="${path#.claude/skills/}"
+      skill="${skill%%/*}"
+      if [ -n "$LOCKED_SKILLS" ] && printf '%s\n' "$LOCKED_SKILLS" | grep -qxF -- "$skill"; then
+        return 0
+      fi
+      ;;
   esac
 
   # 既存レガシーの猶予リスト(全リポジトリで広く参照されており改名の影響範囲が大きいため

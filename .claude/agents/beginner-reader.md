@@ -1,0 +1,1 @@
+../../prompt/agents/beginner-reader.md

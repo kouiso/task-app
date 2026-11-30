@@ -263,6 +263,7 @@ CIの `scripts/check-naming-convention.sh` が全トラックファイルを機�
 - ツール固有の固定ファイル名: `SKILL.md`（Claude Codeスキル規約）、`migration_lock.toml`（Prisma生成）、
   `pull_request_template.md`（GitHub認識パス）
 - 日本語ファイル名（`material/**` の教材コンテンツ等、コンテンツの言語選択によるもの）
+- `npx skills` で上流から入れた skill（`skills-lock.json` に載る `.claude/skills/<名前>/` の中身）: 上流のファイル名のまま（`FORMS.md`・`LICENSE.txt` など）
 
 新規ファイル・フォルダを追加するときは、上記例外に該当しない限りケバブケースを使うこと。
 
