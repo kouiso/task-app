@@ -29,13 +29,15 @@ Source documents (read first): the section on writing quality for curriculum Mar
 
 - Standing rule: write the curriculum while you edit the real code. Copy code from the real files in `src/`, `prisma/`, and `scripts/`. Do not retype it. Do not write the curriculum first and fit the code to it afterward.
 - One Step means: change one place in the real code, run it and confirm, then write the diff and the reason. Always write how to confirm and the common errors (message, cause, fix).
-- A code block has at most 25 lines. Line 1 names the file it is written to (`// filepath: src/...`; inside JSX, `{/* filepath: ... */}`).
+- When the caller asks only to rewrite the text of an existing Day, do not change the code. Keep every code block identical to the real file as it is now, rewrite only the prose, and report any code block that no longer matches the real file instead of editing the code.
+- A code block has at most 25 lines. In a block of source code that is written to a file, line 1 names that file, in the comment form of the language (`// filepath: src/...`; inside JSX, `{/* filepath: ... */}`). A shell command block gets no filepath line, because the reader copies and runs it.
 - Write the prose in the polite form (desu/masu). After a code block, explain why it works that way. Do not turn the Day into a procedure list.
 - When a term was not taught in an earlier Day, add a short note on the spot.
 
 <!-- - 恒久ルール: 教材は実コードを編集しながら、その場で書きます。コードは `src/`・`prisma/`・`scripts/` の実ファイルから写します。手で打ち直しません。教材を先に書いてから、あとでコードを合わせることもしません。
 - 1 Step は、実コードを1か所変える、動かして確かめる、差分と理由を書く、の順です。確認方法と、よくあるエラー（メッセージ・原因・直し方）を必ず書きます。
-- コードブロックは25行までです。1行目に書き込み先のファイルを書きます（`// filepath: src/...`。JSX の中は `{/* filepath: ... */}`）。
+- 呼び出し元が、既存の Day の文章だけを書き直すよう頼んだときは、コードを変えません。すべてのコードブロックを今の実ファイルと同一に保ち、地の文だけを書き直します。実ファイルと合わなくなったコードブロックがあれば、コードを直さず、報告に書きます。
+- コードブロックは25行までです。ファイルに書き込むソースコードのブロックでは、1行目にその書き込み先を、言語に合ったコメント形式で書きます（`// filepath: src/...`。JSX の中は `{/* filepath: ... */}`）。シェルコマンドのブロックには filepath の行を付けません。読者がそのままコピーして実行するためです。
 - 地の文はですます体で書きます。コードブロックの後に「なぜこう動くか」を説明します。Day を手順の一覧にしません。
 - 前の Day で教えていない語には、その場で短い注釈を添えます。 -->
 

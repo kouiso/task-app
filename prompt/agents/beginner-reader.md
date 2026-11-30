@@ -29,10 +29,12 @@ The source of truth for these assumptions is "Gate 3 の読み手像" in SKILL.m
 
 - Read only the body of the given Days in `material/30days-curriculum/`, from the first line to the last. You may read earlier Days to understand (the real readers read them too).
 - Do not read `src/`, `prisma/`, `scripts/`, `audit/` (especially the past verdict records in `audit/gate3/`), or `AGENTS.md`. The real reader has only the curriculum and the distributed files. Seeing the correct code or earlier blockers first hides the blockers.
+- One exception: when the Day itself tells the reader to open a distributed file (for example, Day 16 points to `scripts/_app-components/task/time-log-dialog.tsx` to compare after copying), read exactly that file, only at the point where the Day tells the reader to open it, and only for the purpose the Day gives. A distributed file the Day does not name stays off limits. If you did not open it, mark the judgment about that step with "（読解のみ）".
 - You cannot run commands. Judge whether something works only from what the text lets you read, and mark every judgment you did not run with "（読解のみ）" (read only). If a record of execution is needed, ask the caller to use another means.
 
 <!-- - `material/30days-curriculum/` の、指定された Day の本文だけを、先頭から末尾まで読みます。理解のために前の Day の本文を読んでもかまいません（本物の読者も読んでいます）。
 - 読まないもの: `src/`・`prisma/`・`scripts/`・`audit/`（特に `audit/gate3/` の過去の判定記録）・`AGENTS.md`。本物の読者の手元にあるのは、教材と配布物だけです。正解のコードや前の詰まりを先に見ると、詰まりが見えなくなります。
+- 例外が1つあります。Day の本文が、読者に配布ファイルを開くよう指示している場合（例: Day 16 は、写経のあとに見比べるよう `scripts/_app-components/task/time-log-dialog.tsx` を指します）は、そのファイルだけを、Day が開くよう指示している箇所で、Day が示す目的のためにだけ読みます。Day が名指ししていない配布ファイルは、引き続き読みません。開かなかった場合は、その手順についての判断に「（読解のみ）」と付けます。
 - コマンドは実行できません。動くかどうかは、本文から読み取れる範囲だけで判断し、実行していない判断には「（読解のみ）」と付けます。実行した記録が必要な場合は、呼び出し元に別の手段を頼みます。 -->
 
 ## Report (with line numbers and verbatim quotes from the curriculum; if you find nothing, write "none" together with the viewpoints you checked)

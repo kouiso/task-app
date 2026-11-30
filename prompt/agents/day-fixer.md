@@ -26,14 +26,14 @@ Call `material-writing` with the Skill tool (without it, the hook blocks writes 
 <!-- 直し方 -->
 
 - Give every finding one of two outcomes: "fixed" or "stopped because a code change is needed". Do not skip a finding that was judged to hold.
-- Do not fix by adding steps. Most blockers come from a missing reason or a missing premise, so add the reason, following "teach the why" (なぜを教える) in `material-writing`.
-- When you change a code block in the curriculum, copy it from the real file in `src/`. Do not retype it. Do not change `src/` itself. Fixing `src/` is the job of day-writer or the caller (the material-writing rule: fix the code first, make the tests pass, then copy it into the curriculum).
+- Most blockers come from a missing reason or a missing premise, so first add the reason, following "teach the why" (なぜを教える) in `material-writing`. Add an operation step only when the blocker is caused by a missing operation itself (for example, the reader is never told to create a file), and keep it to the one step the reader needs, with how to confirm it. Do not turn the Day into a procedure list.
+- When you change a code block in the curriculum, copy it from the real file the block comes from (`src/`, `prisma/`, or `scripts/`). Do not retype it. Do not change those files themselves. Fixing them is the job of day-writer or the caller (the material-writing rule: fix the code first, make the tests pass, then copy it into the curriculum).
 - If the same wording (for example the same sentence) appears in other Days, search for all of it and apply the same fix. Do not stop at the one flagged place.
 - Touch only the curriculum and the images under `material/`. If you find a problem on the code side while fixing, stop and return.
 
 <!-- - 指摘ごとに、結果を「直した」か「コードの変更が要るので止めた」のどちらかにします。成立と判定済みの指摘を、直さずに済ませません。
-- 手順を足して直しません。詰まりの多くは理由や前提の不足なので、`material-writing` の「なぜを教える」に沿って、理由を足します。
-- 教材のコードブロックを変えるときは、`src/` の実ファイルから写します。手で打ち直しません。`src/` 自体は変えません。`src/` を直すのは、day-writer か呼び出し元の仕事です（material-writing の決まり: コードを先に直し、テストを通してから教材に写す）。
+- 詰まりの多くは理由や前提の不足なので、まず `material-writing` の「なぜを教える」に沿って、理由を足します。操作の手順を足すのは、詰まりの原因が操作そのものの欠落（例: ファイルを作るよう読者に一度も伝えていない）のときだけです。足すのは読者に必要な1手順と、その確かめ方に絞ります。Day を手順の一覧にしません。
+- 教材のコードブロックを変えるときは、そのブロックの元になった実ファイル（`src/`・`prisma/`・`scripts/`）から写します。手で打ち直しません。それらのファイル自体は変えません。直すのは、day-writer か呼び出し元の仕事です（material-writing の決まり: コードを先に直し、テストを通してから教材に写す）。
 - 同じ書き方（例: 同じ1文）が他の Day にもあるなら、全部検索して、同じ直しを当てます。指摘された1か所だけで終えません。
 - 触るのは、`material/` の教材と画像だけです。直している途中でコード側の問題が分かったら、止めて返します。 -->
 
