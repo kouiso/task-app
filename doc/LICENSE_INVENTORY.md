@@ -149,7 +149,74 @@ The scaffold templates are redistributed as part of this repository's paid curri
 | Package APIs | Uses normal imports from npm dependencies in `package.json` | Dependency licenses remain governed by npm package metadata |
 | shadcn/Radix UI usage | Templates call OSS component APIs and project styling; no upstream docs prose copied in this inventory scan | MIT-compatible dependency use |
 
+## Vendored AI Skills
+
+These Claude Code skills are copied from upstream with `npx skills add --copy` and pinned in `skills-lock.json`. They are development tools for maintainers: `scripts/build-zip.sh` copies an allowlist that does not include `.claude/`, so they are not part of the paid curriculum bundle. Their files are kept unmodified so that the SKILL.md references and the lock hashes stay valid.
+
+| Skill | Copied path | Upstream (commit) | License | Notice |
+|-------|-------------|-------------------|---------|--------|
+| meiseki | `.claude/skills/meiseki/` | https://github.com/bamboo-nova/meiseki (`6ecbea4`) | MIT | Upstream does not ship LICENSE inside the skill folder; full text below |
+| no-ai-slop-ja | `.claude/skills/no-ai-slop-ja/` | https://github.com/53able/no-ai-slop-ja (`1773df9`) | MIT | Upstream does not ship LICENSE inside the skill folder; full text below |
+| yomiyasu | `.claude/skills/yomiyasu/` | https://github.com/nanaism/yomiyasu (`3979c75`) | MIT, plus Unicode License v3 for bundled Unicode data | `.claude/skills/yomiyasu/LICENSE`, `.claude/skills/yomiyasu/UNICODE-LICENSE.txt` |
+| frontend-design | `.claude/skills/frontend-design/` | https://github.com/anthropics/skills (`e4bb5d9`) | Apache-2.0 | `.claude/skills/frontend-design/LICENSE.txt` |
+| pdf | `.claude/skills/pdf/` | https://github.com/anthropics/skills (`e4bb5d9`) | Apache-2.0 | `.claude/skills/pdf/LICENSE.txt` |
+
+### meiseki license
+
+```text
+MIT License
+
+Copyright (c) 2026 bamboo-nova
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### no-ai-slop-ja license
+
+```text
+MIT License
+
+Copyright (c) 2026 Peter Yang
+Copyright (c) 2026 53able contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Required Maintenance
+
+- When adding or updating a skill with `npx skills`, update the "Vendored AI Skills" table (commit and license) and keep the upstream license text where the skill folder does not ship one.
 
 - When adding a new screenshot, record whether it is a TaskApp app capture, a local editor/terminal capture, or a third-party service UI capture.
 - When adding a new scaffold template copied from upstream source, add the upstream project, license, URL, copied file, and required attribution to this inventory.
