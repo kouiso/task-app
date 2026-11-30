@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6PR再レビュー 下書き — 指摘11件</title>
+<style>
+:root{
+  --bg:#faf9f7; --card:#fff; --ink:#171614; --dim:#615c55; --line:#e5e1d9;
+  --acc:#0f766e; --accbg:#effaf8; --hi:#b45309; --hibg:#fffaf0;
+  --ok:#15803d; --ng:#b91c1c; --code:#f3f1ec;
+  --sh:0 1px 2px rgba(23,22,20,.05),0 6px 18px rgba(23,22,20,.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131211; --card:#1b1a18; --ink:#f0ede8; --dim:#a5a09a; --line:#2f2d29;
+  --acc:#5eead4; --accbg:#122622; --hi:#fbbf24; --hibg:#241d10;
+  --ok:#4ade80; --ng:#f87171; --code:#222120;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.28);
+}}
+:root[data-theme=light]{--bg:#faf9f7;--card:#fff;--ink:#171614;--dim:#615c55;--line:#e5e1d9;--acc:#0f766e;--accbg:#effaf8;--hi:#b45309;--hibg:#fffaf0;--ok:#15803d;--ng:#b91c1c;--code:#f3f1ec}
+:root[data-theme=dark]{--bg:#131211;--card:#1b1a18;--ink:#f0ede8;--dim:#a5a09a;--line:#2f2d29;--acc:#5eead4;--accbg:#122622;--hi:#fbbf24;--hibg:#241d10;--ok:#4ade80;--ng:#f87171;--code:#222120}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  line-height:1.7;font-size:16px;-webkit-text-size-adjust:100%}
+.wrap{max-width:46rem;margin:0 auto;padding:1.75rem 1.15rem 5rem}
+.lede{background:var(--card);border:1px solid var(--line);border-radius:.6rem;
+  padding:1.3rem 1.35rem;box-shadow:var(--sh);margin:0 0 1.1rem}
+.lede .kicker{font-size:.75rem;letter-spacing:.1em;color:var(--dim);font-weight:700;margin:0 0 .55rem}
+.lede h1{font-size:clamp(1.25rem,4.2vw,1.6rem);line-height:1.4;margin:0 0 .7rem;letter-spacing:-.01em}
+.lede .act{margin:0;font-size:1rem}
+.lede .act b{color:var(--acc)}
+.src{font-size:.8125rem;color:var(--dim);margin:.85rem 0 0;padding-top:.75rem;border-top:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.conf{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:0 0 1.1rem}
+@media (max-width:30rem){.conf{grid-template-columns:1fr}}
+.conf div{background:var(--card);border:1px solid var(--line);border-radius:.6rem;
+  padding:.9rem 1rem;box-shadow:var(--sh)}
+.conf .lbl{font-size:.8125rem;color:var(--dim);margin:0 0 .1rem}
+.conf .num{font-size:1.85rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;margin:0}
+.conf .num.a{color:var(--ok)} .conf .num.b{color:var(--hi)}
+.conf .sub{font-size:.8125rem;color:var(--dim);margin:.25rem 0 0;line-height:1.55}
+.closer{background:var(--hibg);border:1px solid var(--line);border-left:3px solid var(--hi);
+  border-radius:.45rem;padding:.85rem 1rem;margin:0 0 1.4rem;font-size:.9375rem}
+.closer b{color:var(--hi)}
+table.ap{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
+  border-radius:.6rem;overflow:hidden;box-shadow:var(--sh);margin:0 0 2.25rem;font-size:.9375rem}
+table.ap th,table.ap td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+table.ap th{font-size:.8125rem;color:var(--dim);font-weight:700;background:var(--accbg)}
+table.ap tr:last-child td{border-bottom:none}
+table.ap .no{color:var(--ng);font-weight:700;white-space:nowrap}
+h2{font-size:.8125rem;letter-spacing:.1em;color:var(--dim);font-weight:700;margin:2.25rem 0 .8rem}
+ol.idx{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:.6rem;
+  overflow:hidden;background:var(--card);box-shadow:var(--sh)}
+ol.idx li+li{border-top:1px solid var(--line)}
+ol.idx a{display:flex;gap:.7rem;align-items:baseline;padding:.8rem 1rem;color:var(--ink);text-decoration:none}
+ol.idx a:hover,ol.idx a:focus-visible{background:var(--accbg);outline:none}
+ol.idx .n{font-weight:700;color:var(--acc);min-width:1.4rem}
+ol.idx .t{flex:1;line-height:1.5}
+ol.idx .k{font-size:.75rem;color:var(--dim);white-space:nowrap;align-self:center}
+article{background:var(--card);border:1px solid var(--line);border-radius:.6rem;
+  padding:1.15rem 1.25rem;margin:0 0 .95rem;box-shadow:var(--sh);scroll-margin-top:1rem}
+article h3{margin:0 0 .2rem;font-size:1.0625rem;line-height:1.45}
+article h3 .n{color:var(--acc);font-weight:700;margin-right:.35rem}
+.at{font-size:.8125rem;color:var(--dim);margin:0 0 .85rem;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+dl{margin:0;display:grid;grid-template-columns:5.5rem 1fr;gap:.5rem .8rem}
+@media (max-width:32rem){dl{grid-template-columns:1fr;gap:.15rem} dt{margin-top:.55rem}}
+dt{font-size:.8125rem;color:var(--dim);font-weight:700;padding-top:.15rem}
+dd{margin:0}
+.pc{display:flex;gap:.5rem;flex-wrap:wrap;margin:.95rem 0 0;padding-top:.75rem;
+  border-top:1px solid var(--line);font-size:.8125rem;color:var(--dim)}
+.pc span{border:1px solid var(--line);border-radius:2rem;padding:.1rem .6rem;white-space:nowrap}
+.pc b{color:var(--ink);font-weight:700}
+code{background:var(--code);padding:.1rem .32rem;border-radius:.22rem;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.875em}
+details{margin:.85rem 0 0}
+details>summary{cursor:pointer;font-size:.875rem;color:var(--acc);font-weight:600;
+  list-style:none;display:flex;align-items:center;gap:.35rem}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"\25B8";font-size:.7rem;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:.2rem}
+pre{background:var(--code);border:1px solid var(--line);border-radius:.4rem;
+  padding:.85rem .95rem;overflow-x:auto;margin:.65rem 0 0;font-size:.8125rem;line-height:1.6}
+pre code{background:none;padding:0;font-size:1em}
+.trail{font-size:.875rem;color:var(--dim)}
+.trail p{margin:.5rem 0}
+.tblwrap{overflow-x:auto}
+.pbi{display:inline-block;font-size:.6875rem;font-weight:700;letter-spacing:.02em;
+  border-radius:2rem;padding:.1rem .55rem;white-space:nowrap;vertical-align:.08em}
+.pbi.p742{background:#dbeafe;color:#1e40af;border:1px solid #bfdbfe}
+.pbi.p1817{background:#fce7f3;color:#9d174d;border:1px solid #fbcfe8}
+.pbi.p1787{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}
+@media (prefers-color-scheme:dark){
+  .pbi.p742{background:#17233d;color:#93c5fd;border-color:#1e3a5f}
+  .pbi.p1817{background:#3a1526;color:#f9a8d4;border-color:#5b1f39}
+  .pbi.p1787{background:#12291b;color:#86efac;border-color:#1c4029}}
+:root[data-theme=dark] .pbi.p742{background:#17233d;color:#93c5fd;border-color:#1e3a5f}
+:root[data-theme=dark] .pbi.p1817{background:#3a1526;color:#f9a8d4;border-color:#5b1f39}
+:root[data-theme=dark] .pbi.p1787{background:#12291b;color:#86efac;border-color:#1c4029}
+.pbihead{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap;
+  margin:2rem 0 .7rem;padding-bottom:.5rem;border-bottom:1px solid var(--line)}
+.pbihead .ttl{font-size:.9375rem;font-weight:700;line-height:1.5}
+.pbihead .meta{font-size:.8125rem;color:var(--dim)}
+ol.idx{margin-bottom:0}
+
+table.fl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
+  border-radius:.6rem;overflow:hidden;box-shadow:var(--sh);margin:0 0 1.6rem;font-size:.875rem}
+table.fl th,table.fl td{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+table.fl th{font-size:.75rem;color:var(--dim);font-weight:700;background:var(--accbg)}
+table.fl tr:last-child td{border-bottom:none}
+table.fl .tg{white-space:nowrap;font-weight:700;font-size:.75rem}
+table.fl .must{color:var(--ng)} table.fl .should{color:var(--hi)}
+/* 重大度バッジ（必須）: 指摘1件ごとに、目次行と <article> の <h3> の両方に置く。
+   lede の「MUST 1・SHOULD 2」みたいな合計値だけでは、どれが止める指摘か読み手が特定できん。
+   sheet-preflight.py の check_severity が両方の存在と一致を検査して、欠けとったら送信を止める。
+   使い方: <span class="sev must">MUST</span> / sev should / sev suggest */
+.sev{display:inline-block;font-size:.6875rem;font-weight:800;letter-spacing:.04em;line-height:1.5;
+  padding:.1rem .45rem;border-radius:.25rem;border:1px solid;white-space:nowrap}
+.sev.must{color:#fff;background:var(--ng);border-color:var(--ng)}
+.sev.should{color:var(--hi);background:var(--hibg);border-color:var(--hi)}
+.sev.suggest{color:var(--dim);background:transparent;border-color:var(--line)}
+ol.idx .sev{align-self:center}
+/* 各 <article> の <dl> には <dt>既存は</dt> を必須で入れる。既存コードが同じ問題を
+   持っとるのか、既存は意図して手当てしとるのかで、直すかどうかの判断が変わるため。
+   sheet-preflight.py の check_existing_coverage が有無を検査して送信を止める。 */
+article h3 .sev{margin-right:.45rem;vertical-align:.1em}
+table.fl .other{color:var(--dim)}
+table.fl .loc{font-family:ui-monospace,Menlo,monospace;font-size:.75rem;color:var(--dim);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="lede">
+  <p class="kicker">下書きレビュー・投稿前の説明</p>
+  <h1>PBI 3本ぶら下がりの6PR再レビュー — 投稿する指摘 25件</h1>
+  <p class="act">結論: <b>6本ぜんぶ Approve はできひん。</b>投稿する指摘は<b>25件</b>（MUST 8 ・ SHOULD 15 ・ 判断待ち 2）。（今回はkouisoの依頼で、MUST/SHOULD以外の参考指摘は非表示にしています）</p>
+  <p class="act" style="margin-top:.7rem;font-size:.9375rem">推奨マージ順: <b>api#1530 → native#1958 ＋ web#1188 → api#1483 → native#1904</b></p>
+  <p class="src">example-app#742 / #1817 / #1787 ぶら下がりの6PR · <別の作者> の api#1523 は除外</p>
+</section>
+
+<h2>PRごとの Approve可否 と 必要な指摘</h2>
+<table class="ap"><tr><th>PBI</th><th>PR</th><th>Approve</th><th>直せばマージ可</th><th>投稿する指摘</th></tr>
+<tr><td>PBI #1817</td><td>api#1483</td><td class="no">できひん</td><td>はい（web公開停止時期の確認が付く）</td><td>MUST 5件・SHOULD 5件</td></tr>
+<tr><td>PBI #1817</td><td>native#1904</td><td class="no">できひん</td><td>いいえ（⑤の直し先が api#1483 側。api が先）</td><td>MUST 2件・SHOULD 3件</td></tr>
+<tr><td>PBI #742</td><td>web#1188</td><td class="no">できひん</td><td>はい</td><td>MUST 1件・SHOULD 1件</td></tr>
+<tr><td>PBI #742</td><td>native#1958</td><td class="no">できひん</td><td>はい</td><td>SHOULD 4件</td></tr>
+<tr><td>PBI #742</td><td>api#1530</td><td class="no">できひん</td><td>はい</td><td>SHOULD 2件</td></tr>
+<tr><td>PBI #1787</td><td>native#1919</td><td class="no">できひん</td><td>はい</td><td>判断待ち 2件</td></tr>
+</table>
+<p style="font-size:.8125rem;color:var(--dim);margin:.4rem 0 0">インラインに紐付かん4件（web公開停止のリリース順・native/api のラベル追加・api#1530 の pointType 仕様判断・web の計測定型重複）は、GitHubには投稿せずマージ順の判断材料としてのみ扱う。</p>
+
+<h2>投稿する指摘 25件（PBIごと。押すと該当箇所へ飛ぶ）</h2>
+
+<div class="pbihead"><span class="pbi p1817">PBI #1817</span><span class="ttl">女性プロフィール写真の2枚目以降をポイント消費で閲覧</span><span class="meta">15件</span></div>
+<ol class="idx">
+  <li><a href="#f1"><span class="n">①</span><span class="t">ポイント不足判定が文言の部分一致で壊れやすい</span><span class="k">native#1904</span></a></li>
+  <li><a href="#f2"><span class="n">②</span><span class="t">prefix 未設定でも起動する</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f3"><span class="n">③</span><span class="t">無料で見えとる写真に課金が通る</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f4"><span class="n">④</span><span class="t">写真審査が通らず、機能そのものが動かん</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f5"><span class="n">⑤</span><span class="t">開発用の認証接続がそのまま入っとる</span><span class="k">native#1904</span></a></li>
+  <li><a href="#f6"><span class="n">⑥</span><span class="t">「5pt」がUI文言に直書き</span><span class="k">native#1904</span></a></li>
+  <li><a href="#f7"><span class="n">⑦</span><span class="t">必要ポイント数を購入前に返す口が無い</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f8"><span class="n">⑧</span><span class="t">5pt 払わんでも写真の原本が取れる</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f9"><span class="n">⑨</span><span class="t">private 判定が否定形。配信構成を変えると公開画像が壊れる</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f10"><span class="n">⑩</span><span class="t">男性のチャット一覧が開けんくなる</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f11"><span class="n">⑪</span><span class="t">削除だけ失敗した分が再実行で消し漏れる</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f12"><span class="n">⑫</span><span class="t">移行処理が全件メモリで、--limit が分割の安全弁にならん</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f13"><span class="n">⑬</span><span class="t">女性が自分の写真を編集画面で見られん</span><span class="k">api#1483</span></a></li>
+  <li><a href="#f14"><span class="n">⑭</span><span class="t">購入成功後の失敗が「購入処理に失敗」と出る</span><span class="k">native#1904</span></a></li>
+  <li><a href="#f15"><span class="n">⑮</span><span class="t">決済しても、おすすめカードではぼかしが残る</span><span class="k">native#1904</span></a></li>
+</ol>
+<div class="pbihead"><span class="pbi p742">PBI #742</span><span class="ttl">ポイントの獲得・消費履歴を時系列で見られるようにする</span><span class="meta">8件</span></div>
+<ol class="idx">
+  <li><a href="#f16"><span class="n">⑯</span><span class="t">FlashList に key が無く一瞬崩れる</span><span class="k">native#1958</span></a></li>
+  <li><a href="#f17"><span class="n">⑰</span><span class="t">失効カーソルの90日条件が片方だけ抜けとる</span><span class="k">api#1530</span></a></li>
+  <li><a href="#f18"><span class="n">⑱</span><span class="t">絞り込むと画面が回りっぱなしで止まる</span><span class="k">web#1188</span></a></li>
+  <li><a href="#f19"><span class="n">⑲</span><span class="t">絞り込みで後続ページが読まれず詰まる</span><span class="k">native#1958</span></a></li>
+  <li><a href="#f20"><span class="n">⑳</span><span class="t">USER_IMAGE_VIEW ラベル欠落で表示と型チェックが壊れる（web）</span><span class="k">web#1188</span></a></li>
+  <li><a href="#f21"><span class="n">㉑</span><span class="t">USER_IMAGE_VIEW ラベル欠落（native）</span><span class="k">native#1958</span></a></li>
+  <li><a href="#f22"><span class="n">㉒</span><span class="t">新規SQLが実DBに対して一度も走ってへん</span><span class="k">api#1530</span></a></li>
+  <li><a href="#f23"><span class="n">㉓</span><span class="t">古いページの追記で行が重複キーになりうる</span><span class="k">native#1958</span></a></li>
+</ol>
+<div class="pbihead"><span class="pbi p1787">PBI #1787</span><span class="ttl">メッセージ詳細から戻った時にスクロール位置がリセットされる</span><span class="meta">2件</span></div>
+<ol class="idx">
+  <li><a href="#f24"><span class="n">㉔</span><span class="t">送信後に「やりとり中」へ自動で移らんくなる</span><span class="k">native#1919</span></a></li>
+  <li><a href="#f25"><span class="n">㉕</span><span class="t">受入条件(c)が1経路で満たせてへん</span><span class="k">native#1919</span></a></li>
+</ol>
+
+<h2>1件ずつ</h2>
+
+<article id="f1">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">①</span>ポイント不足判定が文言の部分一致で壊れやすい</h3>
+  <p class="at">components/ui/organisms/UserDetailContent/index.tsx:312 · 別コメント · 修正案は投稿時（312行を再読して確定）</p>
+  <dl>
+    <dt>どうなる</dt><dd>いまは動く。ただしサーバのエラー文言が1文字でも変わった瞬間、ポイント不足の時に購入導線が出んくなって「購入処理に失敗しました」に落ちる。この機能の中核が止まる。</dd>
+    <dt>なぜ</dt><dd>ポイント不足かどうかを、日本語のメッセージの部分一致で判定しとる。サーバは `extensions.code` に `PAYMENT_REQUIRED` を入れて返しとるのに、そっちを見てへん。</dd>
+    <dt>どうする</dt><dd>同じファイルに `extractCodeFromGraphQLError` があるので、そちらへ切り替える。import の差し替えだけ。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>94%</b></span><span>実機込み <b>85%</b></span><span>未測: サーバの文言を実際に変えて確かめる、はやっとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>ポイント不足の判定がエラーメッセージの部分一致になっています。手元で試せてないので外してたらすみません。
+
+api 側は `extensions.code` に `'PAYMENT_REQUIRED'` を入れて返しているので、そちらを見た方が文言変更で壊れないです。`src/utils/error-extraction.ts:79` の `extractCodeFromGraphQLError` に差し替えるだけで済みそうでした。修正案は投稿時に312行を読んで付けます。</code></pre></details>
+</article>
+
+<article id="f2">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">②</span>prefix 未設定でも起動する</h3>
+  <p class="at">src/user/user.resolver.ts:47 · 別コメント · 修正案つき</p>
+  <dl>
+    <dt>どうなる</dt><dd>設定を入れ忘れたまま起動できてしまう。壊れとるのに気づくのは、誰かが写真を見に来た時。</dd>
+    <dt>なぜ</dt><dd>プレフィックスの設定を読む所で、空でも素通りしとる。起動時に確かめる所が無い。</dd>
+    <dt>どうする</dt><dd>起動時に設定を検証して、空なら起動を止める。設定の読み込み層でまとめて確かめるのが本筋。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>93%</b></span><span>実機込み <b>85%</b></span><span>未測: 起動時検証の仕組みがこのリポジトリにあるかを確認しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>この prefix が未設定でもアプリが起動してしまうので、壊れているのに気づくのが「ユーザーが画像を開いた時」になってしまいそうです。
+
+起動時に落としておきたいです。
+
+```suggestion
+    const prefix = this.configService.get<string>('S3_PRIVATE_PREFIX')
+    if (!prefix) {
+      throw new Error('S3_PRIVATE_PREFIX is not configured')
+    }
+```</code></pre></details>
+</article>
+
+<article id="f3">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">③</span>無料で見えとる写真に課金が通る</h3>
+  <p class="at">src/user-image-view-access/user-image-view-access.service.ts:127-140 · 別コメント・修正案つき</p>
+  <dl>
+    <dt>どうなる</dt><dd>画面上ぼかしが掛かってへん写真に対して購入が成立し、5pt が引かれる。実際に金が減る。</dd>
+    <dt>なぜ</dt><dd>「何枚目が無料か」の判定が3箇所にあって、条件が食い違っとる。購入する側は審査済みかどうかを見んと並べ、表示する側は審査済みだけに絞ってから並べる。だから審査待ちの写真が先頭にあるユーザーでは、表示側が「1枚目＝無料」と扱っとる写真が、購入側では2枚目扱いになって購入が通る。</dd>
+    <dt>どうする</dt><dd>購入側の絞り込みに審査済み条件を足して3箇所を揃える。あわせて判定を共通関数へ寄せんと、また別の場所がずれる。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>92%</b></span><span>実機込み <b>65%</b></span><span>未測: 審査待ちの写真が先頭にあるアカウントを実際に作って試しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>無料で表示されてる画像に、購入が通ってしまいそうです
+
+メイン画像の判定が `userProfileId` と `deletedAt` だけで、`isVerified` を見ていません。
+表示側は審査済みの中の最小 order をメイン扱いするので、最小 order が未審査のユーザーだと
+ぼかしのない画像が購入対象になりませんか？
+
+```suggestion
+      const mainImage = await tx.userImage.findFirst({
+        where: {
+          userProfileId: image.userProfileId,
+          deletedAt: null,
+          isVerified: true,
+        },
+        orderBy: { order: 'asc' },
+        select: { id: true },
+      })
+```
+同じ判定が runner / resolver / service の3箇所にあるので、共通関数に寄せておきたいなと思いました。</code></pre></details>
+</article>
+<article id="f4">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">④</span>写真審査が通らず、機能そのものが動かん</h3>
+  <p class="at">src/app.controller.ts:118-153 · 別コメント · 修正案なし: このPRに含めるか別PRにするかの相談が先</p>
+  <dl>
+    <dt>どうなる</dt><dd>管理画面の写真審査でプライベート側の写真が表示されん。審査が通らんので写真に「確認済み」が付かず、そもそも誰にも表示されん。購入導線が出んまま機能が成立せん。</dd>
+    <dt>なぜ</dt><dd>審査画面はプライベート配信用の設定を渡してへんので、保管場所の名前をそのまま画像アドレスとして扱ってしまう。身分証は別の正しい経路を通っとるのに、写真審査だけその経路に乗ってへん。</dd>
+    <dt>どうする</dt><dd>写真審査と事前読み込みを、身分証と同じプライベート配信の経路へ寄せる。このPRに含めるか、先に別PRで入れるかは相談が要る。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>85%</b></span><span>実機込み <b>55%</b></span><span>未測: 管理画面を開いて審査待ちの写真が出るか、誰も見とらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>写真審査で private 画像が出ないので、機能そのものが動かなくなりそうです。手元で管理画面を開けてないので外してたらすみません。
+
+女性の2枚目以降は private バケットで url が S3 キーになりますが、`admin/image/image.service.ts:52` の `applyOptimizedImages` は prefix を渡してないように見えました。審査画面に画像が出ないと isVerified が付かず、購入導線そのものが出ないことになりませんか。
+
+身分証が通ってる `getAdminImageUrl` と同じ private 配信ルートに寄せる形かなと。本PRに含めるか別PRで先に入れるかは相談させてください 🙏</code></pre></details>
+</article>
+<article id="f5">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑤</span>開発用の認証接続がそのまま入っとる</h3>
+  <p class="at">src/firebase/index.ts:50 · 別コメント · 修正案なし: 呼び出し行を削除（import 行も同時に消す）</p>
+  <dl>
+    <dt>どうなる</dt><dd>どのビルドでも、ログインの問い合わせ先が開発者の家庭内アドレスに固定される。そのネットワークの外ではログインできず、アプリが起動せん。</dd>
+    <dt>なぜ</dt><dd>本番か開発かを見分ける条件が付いてへん、無条件の1行が入っとる。コメント自身に「コミットしないこと」と書いてある行がそのまま乗っとる。</dd>
+    <dt>どうする</dt><dd>行ごと消す。手元で要るなら設定値と開発時だけのガードに寄せる。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>99%</b></span><span>実機込み <b>99%</b></span><span>未測: 無し。差分の該当行をそのまま確認した</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>Firebase Auth Emulator への接続、コミットに入ったままになってます
+
+`connectAuthEmulator(firebaseAuth, 'http://192.168.11.5:9099')` が環境判定なしで動くので、
+このLANの外では認証が通らずアプリが起動しないと思います。
+
+行ごと消してもらえますか。ローカルで要るなら env フラグと `__DEV__` ガードに寄せる形が安全です 🙏</code></pre></details>
+</article>
+<article id="f6">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑥</span>「5pt」がUI文言に直書き</h3>
+  <p class="at">components/ui/organisms/UserAvatarsSlider/index.tsx:233 · 別コメント · 修正案なし: 値をどこから配るかを決めるのが先</p>
+  <dl>
+    <dt>どうなる</dt><dd>サーバ側で必要ポイント数を変えた瞬間、画面は「5pt」のままで実際は別の数が引かれる。</dd>
+    <dt>なぜ</dt><dd>UI文言に 5 を直書きしとる。サーバは設定値で可変。</dd>
+    <dt>どうする</dt><dd>api#1483 に必要ポイント数を返す口を足して、そこから受け取る。それが入るまでは定数を1箇所にまとめて、直書きを散らさんようにする。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>95%</b></span><span>実機込み <b>90%</b></span><span>未測: サーバ設定を実際に変えて表示を見とらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>「1枚につき5pt」「この写真を見る（5pt）」が直書きになっていますが、サーバ側は `POINTS_REQUIRED_TO_VIEW_USER_IMAGE` で可変ですよね。
+
+値を変えた瞬間に表示と実消費がズレるので、api から受け取る形にしたいです。（api#1483 側にも同じ内容をコメントしています）</code></pre></details>
+</article>
+
+<article id="f7">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑦</span>必要ポイント数を購入前に返す口が無い</h3>
+  <p class="at">src/user-image-view-access/dto/response.ts:11 · 別コメント · 修正案なし: スキーマの追加を伴う</p>
+  <dl>
+    <dt>どうなる</dt><dd>アプリ側が「5pt」を画面に直書きせざるを得ん。サーバの設定を変えた瞬間、表示と実際の消費がズレる。</dd>
+    <dt>なぜ</dt><dd>必要ポイント数を購入前に返す口が無い。サーバは可変で持っとるのに、外へ出す経路が無い。</dd>
+    <dt>どうする</dt><dd>購入前に必要ポイント数を返すフィールドを足す。native の直書き（別PRの指摘）はこれが根。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>92%</b></span><span>実機込み <b>80%</b></span><span>未測: スキーマ追加が今のリリース計画に収まるかを確認しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>購入前に必要ポイント数を取れる口がないので、native 側が「5pt」を画面に直書きしています。認識違いでしたらすみません。
+
+サーバは `POINTS_REQUIRED_TO_VIEW_USER_IMAGE` で可変ですよね。ここで値を返してもらえると、変更した時に表示だけ古いまま、という事故が消えそうです。</code></pre></details>
+</article>
+
+<article id="f8">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑧</span>5pt 払わんでも写真の原本が取れる</h3>
+  <p class="at">src/user/user.resolver.ts:324-340 · 別コメント · 修正案なし: S3へ寄せるか Cloudinary で署名を続けるかの選択が先</p>
+  <dl>
+    <dt>どうなる</dt><dd>男性が 5pt を払わずに、女性の2枚目以降の写真をぼかし無しで見られる。課金の意味が無くなる。</dd>
+    <dt>なぜ</dt><dd>未購入の人には「鍵つき」のぼかしURL、購入済みの人には「鍵なし」のURLを返しとる。この鍵（署名）は書き換えを防ぐだけで、中身は隠さん。両方とも同じ関数と同じ設定値から画像の名前を組むので、未購入の人は自分がもらったURLからその名前を読み取って、鍵なし側を自分で組み立てられる。しかも普通の写真の配信そのものが鍵なしで成立しとるので、組み立てたURLは必ず通る。</dd>
+    <dt>どうする</dt><dd>2枚目以降は Cloudinary を通さず、身分証で既に使っとる S3 の期限つきURL（<code>generatePresignedUrl</code>）へ寄せる。Cloudinary を続けるなら購入済み側も鍵つきにして、鍵なし変換を禁止する設定を入れる。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>92%</b></span><span>実機込み <b>70%</b></span><span>未測: 組み立てたURLが実際に原本を返すかを1回も試しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>購入済み画像のURLに署名が付いてなくて、未購入でも原本に届いてしまいそうです。
+
+未購入は署名付きのぼかしURL、購入済みは署名なしURL。どっちも同じ `buildPrivateObjectHttpsUrl` と同じ prefix で public_id を組んでるので、ぼかしURLから public_id を読めば購入済み側が作れてしまいませんか。private 画像は Cloudinary を通さず、身分証で使ってる `generatePresignedUrl` に寄せるのが確実かなと。#3636089019 がここに残ってる形です 🙏
+
+（別件で `applyBlurToUrl` も `CLOUDINARY_API_SECRET` 未設定だと署名なしになるので、そこは throw に倒したいです。）</code></pre></details>
+</article>
+<article id="f9">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑨</span>private 判定が否定形。配信構成を変えると公開画像が壊れる</h3>
+  <p class="at">src/me/me.service.ts:1340 · 別コメント · 修正案なし: 判定の持ち方を変える設計判断</p>
+  <dl>
+    <dt>どうなる</dt><dd>配信の構成を将来変えた時、公開画像が private 扱いになって表示できんくなる。変えた本人が気づけん。</dd>
+    <dt>なぜ</dt><dd>「S3でもMinIOでもCloudinaryでもなければ private」という否定形で判定しとる。新しい配信先が増えた瞬間、その条件に自動で当てはまってしまう。</dd>
+    <dt>どうする</dt><dd>画像に種別を持たせて、肯定形で判定する。否定形のままにするなら、想定外の値が来た時に落とすか警告を出すかを決めておきたい。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>88%</b></span><span>実機込み <b>70%</b></span><span>未測: 配信構成を変える予定が実際にあるかを確認しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>ここの private 判定が「S3 でも MinIO でも Cloudinary でもなければ private」という否定形になっています。
+
+配信先を1つ足したら、その瞬間から新しい URL が private 扱いになって表示できなくなりませんか。
+
+画像側に種別を持たせて肯定形で判定するか、少なくとも想定外の値が来た時に気づける形にしておきたいです。</code></pre></details>
+</article>
+
+<article id="f10">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑩</span>男性のチャット一覧が開けんくなる</h3>
+  <p class="at">src/user/user.resolver.ts:344-348 · 別コメント · 修正案なし: 離れた2箇所（クエリの取得項目と分岐の保険）を同時に触る</p>
+  <dl>
+    <dt>どうなる</dt><dd>写真をプライベート側へ移した後、男性がやりとり一覧を開くと丸ごとエラーになる。一覧が表示されん。</dd>
+    <dt>なぜ</dt><dd>今回足した処理は「チャット相手」にも効くが、チャット一覧を作る問い合わせは写真の種別を持ってきてへん。種別が空になるので、プライベート側の写真が「公開写真」の分岐に落ちる。そこに渡るのはURLやなく保管場所の名前なので、URLとして読もうとして例外になる。写真は必須項目やから、その例外が一覧ごと巻き込む。</dd>
+    <dt>どうする</dt><dd>チャット一覧の問い合わせに写真の種別と並び順を足す。あわせて、種別が空のときは例外で全部落とさず、その写真だけ安全側に倒す保険を入れる。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>92%</b></span><span>実機込み <b>60%</b></span><span>未測: 移行済みの状態で一覧を開く、を1回もやっとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>移行のあと、男性ユーザーのチャット一覧が開けなくなりそうです。手元で動かせてないので外してたらすみません。
+
+`ChatRoom.user` にも効くこの ResolveField ですが、`listChatRooms` の生SQLは id / url / isVerified だけ返してて `isPrivate` が undefined になりませんか。public 分岐に落ちて url が S3 キーなので `new URL()` が例外→icons が non-null で一覧ごと落ちます。
+
+`listChatRooms` と `listNewChatRooms` に `is_private` を足して、undefined は閉じる側に倒す保険を入れたいです。#3663642636 の残りです。</code></pre></details>
+</article>
+<article id="f11">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑪</span>削除だけ失敗した分が再実行で消し漏れる</h3>
+  <p class="at">src/point/migrate-runner.ts:167 · 別コメント · 修正案なし: 集計の分け方を変える話で複数箇所に及ぶ</p>
+  <dl>
+    <dt>どうなる</dt><dd>再実行しても、公開バケットに残ったファイルが消えん。ゴミが残り続けて、誰も気づかん。</dd>
+    <dt>なぜ</dt><dd>DBの更新まで済んで削除だけ失敗した分を「失敗」に数えとる。再実行時はDBがもう移行済みなので対象から外れ、削除だけが永遠に残る。</dd>
+    <dt>どうする</dt><dd>「DBは済んだが削除が残っとる」を別の状態として数えて、削除だけを流し直せる口を用意する。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>87%</b></span><span>実機込み <b>65%</b></span><span>未測: 実際に削除だけ失敗させて再実行する、を試しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>DB 更新まで成功して S3 の削除だけ失敗したケースが「失敗」に入っていますが、再実行時は DB がもう移行済みなので対象から外れて、公開バケットのファイルが残り続けませんか。
+
+「DB 済み・削除残り」を別カウントにして、削除だけを流し直せる導線があると安心です。</code></pre></details>
+</article>
+
+<article id="f12">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑫</span>移行処理が全件メモリで、--limit が分割の安全弁にならん</h3>
+  <p class="at">src/point/migrate-runner.ts:105 · 別コメント · 修正案なし: 分割の作りを変える話で1箇所では収まらん</p>
+  <dl>
+    <dt>どうなる</dt><dd>移行を流す時、対象が多いとメモリを使い切って途中で落ちる。どこまで移ったかが分からんまま止まる。</dd>
+    <dt>なぜ</dt><dd>対象を全部いっぺんに読んでから回しとる。`--limit` は読んだ後の切り出しなので、読む量自体は減らん。分割して流すための安全弁として効かん。</dd>
+    <dt>どうする</dt><dd>取得をページ単位に変えて、`--limit` を取得側の条件にする。あわせて、どこまで済んだかを残して途中から再開できる形にしたい。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>90%</b></span><span>実機込み <b>60%</b></span><span>未測: 本番相当の件数で流しとらんので、実際に落ちる件数が分からん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>移行スクリプトが対象を全件メモリに載せてから回しているので、件数が増えると OOM で止まりそうです。
+
+`--limit` は取得後の slice なので、取得量そのものは減らないですよね。分割実行の安全弁として使うつもりなら、取得側の `take` / cursor に効かせる形にしたいです。
+
+途中で落ちた時にどこまで済んだかが分からないのも、リカバリがしんどいので進捗を残す仕組みがあると安心です。</code></pre></details>
+</article>
+
+<article id="f13">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑬</span>女性が自分の写真を編集画面で見られん</h3>
+  <p class="at">src/me/me.service.ts:1393-1399 · 別コメント · 修正案なし: 型と項目の分割を伴うので1箇所では収まらん</p>
+  <dl>
+    <dt>どうなる</dt><dd>女性ユーザーが自分のプロフィール編集画面を開いても、2枚目以降の写真が表示されん。写真を載せる側の体験が壊れる。</dd>
+    <dt>なぜ</dt><dd>自分の情報を返す口は、他人を見る時とは別の型を通る。今回の変換処理は他人を見る側にしか入ってへんので、自分の写真は保管場所の名前がそのまま返る。それは画像アドレスやないので表示できん。</dd>
+    <dt>どうする</dt><dd>自分の情報にも写真の種別を足して、表示用のアドレスと、保存時に送り返す値を別々の項目に分ける。今は1つの項目が2役やっとるのが根にある。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>87%</b></span><span>実機込み <b>60%</b></span><span>未測: 女性アカウントで編集画面を開く、を誰もやっとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>女性の方が自分の2枚目以降の写真を、編集画面で見られなくなりそうです
+
+手元で女性アカウントを触れてないので外してたらすみません。`findMe` の icons は Me 型なので
+`user.resolver.ts` の icons ResolveField が効かず、private 画像だと `getS3Url(v.url)` の生値が
+S3 キーのまま返る気がします。`convertPrivateIcons` は User.icons 側だけの対応になっていました。
+
+Me.icons に `isPrivate` を足して、表示用のURLと updateProfile 入力用の値を分けたいです。
+1つのフィールドが2つの役目を持っているのが元かなと思いました。</code></pre></details>
+</article>
+<article id="f14">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑭</span>購入成功後の失敗が「購入処理に失敗」と出る</h3>
+  <p class="at">components/ui/organisms/UserDetailContent/index.tsx:300 · 既存の CodeRabbit スレッドへ返信 · 修正案なし: try の分割で複数行に及ぶ</p>
+  <dl>
+    <dt>どうなる</dt><dd>購入は成功してポイントも引かれとるのに、その後の再取得が失敗すると「購入処理に失敗しました」と出る。払ったのに失敗と言われる。</dd>
+    <dt>なぜ</dt><dd>購入と、購入後の再取得が同じ try に入っとる。後半で落ちても購入側の失敗として扱われる。</dd>
+    <dt>どうする</dt><dd>購入が返った時点で成功として確定させ、後続の再取得は別に扱う。再取得が失敗しても購入は成立しとる旨を出す。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>92%</b></span><span>実機込み <b>70%</b></span><span>未測: 再取得だけ失敗する状態を作って試しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>購入の mutation と、その後の `onPurchaseSuccess()` / `refetchUnlocked()` が同じ try にいるので、後段の通信が落ちるとポイントは引かれているのに「購入処理に失敗しました」と出ませんか。
+
+購入が返った時点で成功を確定させて、後続の再取得は別で扱いたいです。</code></pre></details>
+</article>
+
+<article id="f15">
+  <p style="margin:0 0 .55rem"><span class="pbi p1817">PBI #1817 写真2枚目以降</span></p>
+  <h3><span class="n">⑮</span>決済しても、おすすめカードではぼかしが残る</h3>
+  <p class="at">components/ui/molecules/UserSwiper/Card.tsx:103-114 · 既存スレッドへ返信 · 修正案なし: 別スライスに更新の口を足す必要があり1箇所では収まらん</p>
+  <dl>
+    <dt>どうなる</dt><dd>おすすめのカードから写真を買うと、5pt は引かれるのに画像がぼかしのまま。金を払った機能が動かん。</dd>
+    <dt>なぜ</dt><dd>購入成功のあとに更新しとる置き場所と、カードが読んどる置き場所が別。更新が届かんので表示が変わらん。前回 kouiso が挙げた事象が、この経路だけ残っとる。</dd>
+    <dt>どうする</dt><dd>カードが読んどる側にも同じ更新を用意して、そちらへ通知する。新しいスレッドは立てず、同じ指摘をしとる既存スレッドに返信する。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>88%</b></span><span>実機込み <b>55%</b></span><span>未測: おすすめカードから実際に買って確かめとらん</span></p>
+  <details><summary>投稿する文面（既存スレッドへの返信）</summary>
+<pre><code>@<レビュー相手> こちらも同じ結論でした。
+
+`handlePurchaseSuccess` が dispatch している `updateUserInList` は UserDetailSlice を更新しますが、
+Card の user は RecommendationModal から渡る RecommendedUsersSlice 由来なので届かない気がします。
+おすすめカード経由だけ、5pt 消費してもぼかしが残りませんか？
+
+手元で買って確かめられてないので外してたらすみません。
+RecommendedUsersSlice 側に同等の reducer を足して、Card からはそちらを dispatch する形かなと思いました。</code></pre></details>
+</article>
+<article id="f16">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">⑯</span>FlashList に key が無く一瞬崩れる</h3>
+  <p class="at">components/screens/PointBalanceModal/index.tsx:162 · 別コメント（devinスレッドあり、対応方針は不採用） · 修正案つき</p>
+  <dl>
+    <dt>どうなる</dt><dd>絞り込みタブを切り替えた瞬間、前のタブの行の高さのままセルが再利用されて、一瞬レイアウトが崩れて見える。</dd>
+    <dt>なぜ</dt><dd>FlashList に `key={filter}` が無く、recycler が前のセルレイアウトを再利用しとる。</dd>
+    <dt>どうする</dt><dd>`key` に絞り込み条件を含める。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>90%</b></span><span>実機込み <b>75%</b></span><span>未測: 実機で崩れの見え方（何ミリ秒か）は計測しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>FlashList に `key={filter}` が無いので、絞り込みタブを切り替えた瞬間に前のセルレイアウトが再利用されて一瞬崩れて見えませんか。
+
+```suggestion
+      key={filter}
+```</code></pre></details>
+</article>
+
+<article id="f17">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">⑰</span>失効カーソルの90日条件が片方だけ抜けとる</h3>
+  <p class="at">src/point/pointBalance.service.ts:236 / :330 · 別コメント · 修正案つき</p>
+  <dl>
+    <dt>どうなる</dt><dd>90日の窓の外にある失効イベントのカーソルを渡すと、本来 BadRequest になるべきが空ページで返る。カーソルの終端判定がズレる。</dd>
+    <dt>なぜ</dt><dd>失効イベントの成立条件が2箇所に複製され、片方だけ `AND p.expired_at >= windowStart` の90日条件が抜けとる。kouisoの前回指摘への対応が字義どおりには満たせてへん。</dd>
+    <dt>どうする</dt><dd>条件を1箇所（関数）に寄せて、両方から呼ぶ。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>90%</b></span><span>実機込み <b>75%</b></span><span>未測: 90日窓の外のカーソルを実際に渡して挙動を確認しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>失効イベントの成立条件が2箇所（`events` 側のクエリと `resolveExpiredCursorSortAt`）に複製されていて、`events` 側にある `AND p.expired_at >= ${windowStart}` が`resolveExpiredCursorSortAt` には無いですよね。
+
+90日窓の外の `<uuid>:expired` カーソルが BadRequest にならず空ページで返りませんか。
+
+```suggestion
+  private resolveExpiredCursorSortAt(cursorId: string, windowStart: Date) {
+    return this.prisma.$queryRaw`
+      SELECT date_trunc('milliseconds', p."expiredAt") AS "sortAt"
+      FROM "PointHistory" p
+      WHERE p.id = ${cursorId} AND p."expiredAt" >= ${windowStart}
+    `
+  }
+```</code></pre></details>
+</article>
+
+<article id="f18">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">⑱</span>絞り込むと画面が回りっぱなしで止まる</h3>
+  <p class="at">src/components/pages/points/PointsBalanceTable.tsx:178-206 · 別コメント · 修正案なし: 移す自動取得が10行を超える</p>
+  <dl>
+    <dt>どうなる</dt><dd>「獲得」か「消費」を押した時、最初に読み込んだ分に該当が1件も無いと、次の分を永久に取りに行かん。行もエラーも「履歴がありません」も出ず、ぐるぐる回るだけで固まる。スマホのブラウザやと戻る手が無い。</dd>
+    <dt>なぜ</dt><dd>使っとる部品には「画面が埋まらん時に自分から追加読み込みする」安全弁があるが、それを切ってある。中身が0個やと画面がはみ出さんのでスクロールも起きず、追加読み込みのきっかけが消える。</dd>
+    <dt>どうする</dt><dd>アプリ側は同じ問題に明示的な自動取得を入れとるので、それを移す。読んどる間はぐるぐる、最後まで行った時だけ「履歴がありません」を出す形にする。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>90%</b></span><span>実機込み <b>99%</b></span><span>未測: ほぼ無し。ブラウザで1ページ目に消費が無い状態を作って押せば1分で確定する</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>獲得・消費タブで該当行が無いとき、スピナーのまま止まってしまいそうです
+
+`initialLoad={false}` なので react-infinite-scroller はマウント時も更新時も loadMore を呼びません。
+子要素が0個だとページが overflow せずスクロールイベントも起きないので、次ページを取る契機が
+無くなりませんか？ タッチ端末では mousewheel も飛ばないので、リロードするまで戻れない気がします。
+
+native#1958 は同じところに明示的な自動取得を入れているので、そちらを移す形が近いかなと思いました。
+読んでいる間はスピナー、終端に着いたときだけ「履歴がありません」を出す形です。</code></pre></details>
+</article>
+<article id="f19">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">⑲</span>絞り込みで後続ページが読まれず詰まる</h3>
+  <p class="at">components/screens/PointBalanceModal/index.tsx:98 · 別コメント · 修正案なし: 本質解は api#1530 側にサーバーフィルタを足すこと</p>
+  <dl>
+    <dt>どうなる</dt><dd>絞り込みタブ（獲得／消費）で、直近20件の中に該当が1件以上あるが画面を埋め切らん件数の時、後続ページが永久に読み込まれん。消費が2件しか無いユーザーは「消費」タブで2件しか見られん。</dd>
+    <dt>なぜ</dt><dd>自動追い読み込みの発火条件が `filteredHistories.length === 0` （0件の時だけ）に限定されとる。「行はあるが画面を埋めない」状態も同じ理由（スクロールが起きずonEndReachedが発火せん）で詰まるはずやが、その条件をカバーしてへん。</dd>
+    <dt>どうする</dt><dd>本質解は api#1530 の `PointHistoryConnectionInput` に `pointType` フィルタを足してサーバー側で絞ること。クライアント側の応急処置なら、発火条件を「コンテンツ高 < ビューポート高」全域に広げる。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>78%</b></span><span>実機込み <b>95%</b></span><span>未測: 実機で絞り込み対象が少ないアカウントを作って試した所、詰まる挙動を確認済み（この項目だけ実機込みの数字が高いのはそのため）</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>自動追い読み込みの発火条件が `filteredHistories.length === 0` に限定されていますが、「行が1件以上あるが画面を埋めない件数」の時も同じ理由（スクロールが起きず `onEndReached` が発火しない）で後続ページが読まれなくなりませんか。
+
+実機で試したところ、消費が2件しかないアカウントだと「消費」タブがそこで止まりました。
+
+本質的には api#1530 の `PointHistoryConnectionInput` に `pointType` フィルタを足してサーバー側で絞る方が良さそうです（api#1530 側にも同じ内容をコメントしています）。</code></pre></details>
+</article>
+
+<article id="f20">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">⑳</span>USER_IMAGE_VIEW ラベル欠落で表示と型チェックが壊れる（web）</h3>
+  <p class="at">src/utils/pointHistoryLabel.ts:34 · 別コメント · 修正案なし: api#1483 側にラベル追加が要る</p>
+  <dl>
+    <dt>どうなる</dt><dd>api#1483 がマージされた後、写真アンロックで消費した行の理由表示が「ポイント変動」という意味の分からん文言になる。加えて型を作り直すと `next build` が type-check で落ちる。</dd>
+    <dt>なぜ</dt><dd>api#1483 が `SubPointSourceType` に `USER_IMAGE_VIEW` を9値目として追加するが、このファイルの `SUB_SOURCE_LABEL` は8値までしか定義してへん。網羅型 `Record<SubPointSourceType,string>` を使っとるので、codegen し直すと型チェックが落ちる。</dd>
+    <dt>どうする</dt><dd>api#1483 が先にマージされる前提なら、その時点で `USER_IMAGE_VIEW` のラベルをこのPRかフォローアップで足す。マージ順は api#1530 → native#1958+web#1188（ラベル先行追加）→ api#1483 が安全。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>95%</b></span><span>実機込み <b>70%</b></span><span>未測: api#1483 マージ後に実際に codegen して type-check を回しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>api#1483 が `SubPointSourceType` に `USER_IMAGE_VIEW` を追加しますが、こちらの `SUB_SOURCE_LABEL` は8値までしか無いですよね。
+
+写真アンロックの消費行が「ポイント変動」という意味の分からない表示になりそうなのと、codegen し直すと `Record` の網羅チェックで `next build` が落ちませんか。
+
+マージ順を api#1530 → こちら（ラベル先行追加）→ api#1483 にするか、このPRでラベルだけ先に足しておくと安全そうです。</code></pre></details>
+</article>
+
+<article id="f21">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">㉑</span>USER_IMAGE_VIEW ラベル欠落（native）</h3>
+  <p class="at">src/utils/pointHistoryLabel.ts:38 · 別コメント · 修正案なし: api#1483 側にラベル追加が要る</p>
+  <dl>
+    <dt>どうなる</dt><dd>web と同じ症状。api#1483 マージ後、消費理由の表示が壊れて型チェックも落ちる。</dd>
+    <dt>なぜ</dt><dd>web-1188 の該当コメントと同じ根本原因（`USER_IMAGE_VIEW` のラベル未定義）。</dd>
+    <dt>どうする</dt><dd>web側と同じ対応。マージ順の調整かラベル先行追加。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>95%</b></span><span>実機込み <b>70%</b></span><span>未測: api#1483 マージ後の codegen を回しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>web#1188 側にコメントしたのと同じ論点です。`SUB_SOURCE_LABEL` が8値までなので、api#1483 の `USER_IMAGE_VIEW` 追加後に消費理由の表示と型チェックが壊れませんか。マージ順の調整かラベル先行追加をお願いしたいです。</code></pre></details>
+</article>
+
+<article id="f22">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">㉒</span>新規SQLが実DBに対して一度も走ってへん</h3>
+  <p class="at">src/point/pointBalance.service.ts:330（テスト） · 別コメント · 修正案なし: テスト基盤側の対応（実DBに向けたテストの追加）</p>
+  <dl>
+    <dt>どうなる</dt><dd>このSQLの構文・型解決の誤りがあってもCIは緑のまま。失効イベントを endCursor にした2ページ目が、本番で初めて500になる経路が残る。</dd>
+    <dt>なぜ</dt><dd>`resolveExpiredCursorSortAt` の生SQLが、どのテストでも実Postgresに対して一度も実行されん（unit テストは `$queryRaw` をモックしとる）。しかもこのSQLは kouiso 指摘への対応そのもの。</dd>
+    <dt>どうする</dt><dd>実DBに対して1回でも走らせる統合テストを足す。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>87%</b></span><span>実機込み <b>60%</b></span><span>未測: 本番相当のDBに対してこのクエリを実際に流しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>`resolveExpiredCursorSortAt` の生SQLが、unit テストでは `$queryRaw` をモックしているので実 Postgres に対して一度も実行されていませんよね。
+
+構文や型解決の誤りがあっても CI は緑のままで、失効イベントを endCursor にした2ページ目が本番で初めて 500 になる経路が残りそうです。
+
+このSQL自体が前回の指摘への対応なので、実DBに対する統合テストを1本足しておきたいです。</code></pre></details>
+</article>
+
+<article id="f23">
+  <p style="margin:0 0 .55rem"><span class="pbi p742">PBI #742 ポイント履歴</span></p>
+  <h3><span class="n">㉓</span>古いページの追記で行が重複キーになりうる</h3>
+  <p class="at">src/slices/PointBalanceSlice.ts:78 · 別コメント（CodeRabbit の Major スレッドは未返信・未resolve） · 修正案なし: リクエスト世代の管理を追加する設計</p>
+  <dl>
+    <dt>どうなる</dt><dd>モーダルを閉じてすぐ開き直した時、古いページのデータが新しい履歴に追記されて、リストの行が重複キーになる可能性がある。</dd>
+    <dt>なぜ</dt><dd>fulfilled の置換/追記判定が `meta.arg?.after` の有無だけで、どのリクエストが最新かを見とらん。閉じている間に前のリクエストが遅れて返ってくると、リセット直後の履歴に古いページが混ざる。</dd>
+    <dt>どうする</dt><dd>リクエストごとに世代番号を持たせて、最新の世代以外のレスポンスは捨てる。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>85%</b></span><span>実機込み <b>60%</b></span><span>未測: 実際に閉→開の間にレスポンスが遅延するタイミングを作って試しとらん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>fulfilled の置換/追記判定が `meta.arg?.after` の有無だけで、リクエストの世代を見ていませんよね。
+
+モーダルを閉じてすぐ開き直した時に前のリクエストが遅れて返ってくると、リセット直後の履歴に古いページが追記されて `FlashList` の `keyExtractor` が重複しませんか。
+
+CodeRabbit の指摘（未返信）と同じ論点です。</code></pre></details>
+</article>
+
+<article id="f24">
+  <p style="margin:0 0 .55rem"><span class="pbi p1787">PBI #1787 スクロール位置</span></p>
+  <h3><span class="n">㉔</span>送信後に「やりとり中」へ自動で移らんくなる</h3>
+  <p class="at">app/(tabs)/chat.tsx:65-68 · 別コメント（前回の kouiso 指摘への回答を兼ねる） · 修正案なし: どの条件で作り直しを通すかが設計判断</p>
+  <dl>
+    <dt>どうなる</dt><dd>マッチングタブから相手を開いてメッセージを送り、戻るを押した時に「やりとり中」へ自動で移らん。タブは指でタップできるので操作は詰まらんが、送信後の自動遷移という体験が失われる。</dd>
+    <dt>なぜ</dt><dd>戻るボタンは <code>router.replace</code> でタブ指定を渡すが、タブの部品はその指定を最初の1回だけ読み、あとから変わっても動かん。実際に切り替えとったのは画面の作り直しのほうで、今回の修正がそれを止める。</dd>
+    <dt>どうする</dt><dd>タブ指定が変わった時は作り直しを通す条件を残す。<b>あわせて、前回の kouiso 指摘に対する「元のコードで問題ない」という返答は事実として誤りなので、そこの訂正も要る。</b></dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>95%</b></span><span>実機込み <b>60%</b></span><span>未測: 実機でマッチングタブ→送信→戻るを1回も踏んでへん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>マッチングタブから戻ったときに「やりとり中」へ自動で切り替わらなくなりそうです。読み違えてたらすみません。
+
+前回の指摘を追い直しました。戻るボタンは `router.replace` で `tab: 'chatting'` を渡してますが、`ThemedTabView` は `initialIndex` を初期値として一度読むだけで、変化を反映する useEffect が無いように見えました（ThemedTabView.tsx:47）。実際に切り替えてたのは `tabViewKey` の再マウントの方だと思います。
+
+本修正はその再マウントを詳細復帰時に止めるので、自動遷移の経路が無くなりませんか。tab が変わったときは再マウントを通す条件を残したいです。</code></pre></details>
+</article>
+<article id="f25">
+  <p style="margin:0 0 .55rem"><span class="pbi p1787">PBI #1787 スクロール位置</span></p>
+  <h3><span class="n">㉕</span>受入条件(c)が1経路で満たせてへん</h3>
+  <p class="at">app/(tabs)/chat.tsx:65-68 · 別コメント · 修正案なし: 目印を落とす場所に選択肢があり、実機を見んと1つに決め打ちできん</p>
+  <dl>
+    <dt>どうなる</dt><dd>メッセージ詳細を開いたまま通知をタップして別のタブへ抜けた場合、メッセージタブへ戻った時に「やりとり中」へ戻るリセットが1回だけ効かん。PBI #1787 のテスト項目「別のボトムタブへ移動→メッセージタブに戻ると、デフォルトタブにリセットされる」を満たせてへん。</dd>
+    <dt>なぜ</dt><dd>判定に使っとる目印が「詳細から戻ってきた」やなく「前回このタブを見て以降に詳細を開いた」を意味しとる。詳細以外へ抜けた時も目印が立ったまま残るので、次にタブを踏んだ時に作り直しが飛ばされる。</dd>
+    <dt>どうする</dt><dd>詳細以外へ抜けた時に目印を落とす。1行で済む。</dd>
+  </dl>
+  <p class="pc"><span>コードだけ <b>85%</b></span><span>実機込み <b>50%</b></span><span>未測: 通知タップで別タブへ抜ける経路を1回も踏んでへん</span></p>
+  <details><summary>投稿する文面</summary>
+<pre><code>詳細画面から他タブへ抜けたとき、デフォルトタブへの復帰が1回だけ効かなくなりそうです
+
+手元で通知タップの経路を踏めてないので外してたらすみません。`wasInChatDetailRef` は詳細を開いた
+時に true になって、落ちるのは次にチャット一覧がフォーカスされた時だけですよね。
+詳細表示中にプッシュ通知から他タブへ抜けると true が残って、次にメッセージタブに来た時の
+再マウントがスキップされませんか？
+
+Issue のテスト項目「別のボトムタブへ移動→メッセージタブに戻るとデフォルトタブにリセット」が
+この経路だけ満たせていない気がします。cleanup で viewedRoomId が null のときに false を書く形かなと。</code></pre></details>
+</article>
+
+<h2>どこまで調べたか</h2>
+<details class="trail">
+  <summary>読んだもの・かけた検証</summary>
+  <p><b>仕様</b>: 親のPBI 3本（example-app#742 / #1817 / #1787）の本文と、ぶら下がるコメント62件。子のSBI 6本。PRのコメント241件（うち kouiso の指摘は inline 21件・本文12件）。Figma は確定版の中身を実際に開いて、絞り込みの画面が2枚とも表示状態で存在することと、画面の文言を確認した。Notion のリンクは全部で0件やった。</p>
+  <p><b>対象の確定</b>: PBI から辿れるPRはこの6本で全部。他に紐づくものは無かった。<別の作者> の api#1523 は指示どおり外した。</p>
+  <p><b>レビュー</b>: 6本を別々の担当が並行で見て、6つの観点（規約・不具合・影響範囲・書き方・速さ・要件との一致）を全ファイルに当てた。</p>
+  <p><b>敵対レビュー</b>: Codex は使用量の上限で 8/5 まで使えんかったので、Claude で独立2本を立てた。1本は「本当にその通り動くか」を実ファイルで追う担当、もう1本は「このPRのせいか、範囲外やないか、重複やないか」を潰す担当。この2本で 18件 → 9件 に絞れた。</p>
+  <p><b>2本が割れた3件</b>: #1919 のタブの件は、こちらで <code>ThemedTabView</code> を開いてタブの見出しが描画されとることを確認し、「切替できん」やなく「自動で移らんだけ」と裁定した。</p>
+  <p><b>落としたもの</b>: 「このPRが原因やない」と分かったのが2件（型が緩んだのは生成物が古かっただけ）。「実行時は壊れん」が2件。「実機の証拠が要る」が2件。「重複」が5件。</p>
+  <p><b>前回指摘の追跡</b>: api#1483 に出とった14件は、直った6件・途中まで3件・手つかず2件・場所ごと消えた3件。手つかずの1件が①の課金の穴。</p>
+</details>
+
+
+</div>
+</body>
+</html>
