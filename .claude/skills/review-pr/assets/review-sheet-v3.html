@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mypappy-native#1947 下書きレビュー</title>
+<style>
+:root{
+  --bg:#faf9f7; --card:#fff; --ink:#171614; --dim:#615c55; --line:#e5e1d9;
+  --acc:#0f766e; --accbg:#effaf8; --hi:#b45309; --hibg:#fffaf0;
+  --ok:#15803d; --code:#f3f1ec;
+  --sh:0 1px 2px rgba(23,22,20,.05),0 6px 18px rgba(23,22,20,.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131211; --card:#1b1a18; --ink:#f0ede8; --dim:#a5a09a; --line:#2f2d29;
+  --acc:#5eead4; --accbg:#122622; --hi:#fbbf24; --hibg:#241d10;
+  --ok:#4ade80; --code:#222120;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.28);
+}}
+:root[data-theme=light]{--bg:#faf9f7;--card:#fff;--ink:#171614;--dim:#615c55;--line:#e5e1d9;--acc:#0f766e;--accbg:#effaf8;--hi:#b45309;--hibg:#fffaf0;--ok:#15803d;--code:#f3f1ec}
+:root[data-theme=dark]{--bg:#131211;--card:#1b1a18;--ink:#f0ede8;--dim:#a5a09a;--line:#2f2d29;--acc:#5eead4;--accbg:#122622;--hi:#fbbf24;--hibg:#241d10;--ok:#4ade80;--code:#222120}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+  line-height:1.7;font-size:16px;-webkit-text-size-adjust:100%}
+.wrap{max-width:46rem;margin:0 auto;padding:1.75rem 1.15rem 5rem}
+
+/* ── 1画面目 ── */
+.lede{background:var(--card);border:1px solid var(--line);border-radius:.6rem;
+  padding:1.3rem 1.35rem;box-shadow:var(--sh);margin:0 0 1.1rem}
+.lede .kicker{font-size:.75rem;letter-spacing:.1em;color:var(--dim);font-weight:700;margin:0 0 .55rem}
+.lede h1{font-size:clamp(1.25rem,4.2vw,1.6rem);line-height:1.4;margin:0 0 .7rem;letter-spacing:-.01em}
+.lede .act{margin:0;font-size:1rem}
+.lede .act b{color:var(--acc)}
+.src{font-size:.8125rem;color:var(--dim);margin:.85rem 0 0;padding-top:.75rem;border-top:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+.conf{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:0 0 1.1rem}
+@media (max-width:30rem){.conf{grid-template-columns:1fr}}
+.conf div{background:var(--card);border:1px solid var(--line);border-radius:.6rem;
+  padding:.9rem 1rem;box-shadow:var(--sh)}
+.conf .lbl{font-size:.8125rem;color:var(--dim);margin:0 0 .1rem}
+.conf .num{font-size:1.85rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;margin:0}
+.conf .num.a{color:var(--ok)} .conf .num.b{color:var(--hi)}
+.conf .sub{font-size:.8125rem;color:var(--dim);margin:.25rem 0 0;line-height:1.55}
+.closer{background:var(--hibg);border:1px solid var(--line);border-left:3px solid var(--hi);
+  border-radius:.45rem;padding:.85rem 1rem;margin:0 0 2.25rem;font-size:.9375rem}
+.closer b{color:var(--hi)}
+
+/* ── 一覧 ── */
+h2{font-size:.8125rem;letter-spacing:.1em;color:var(--dim);font-weight:700;
+  margin:2.25rem 0 .8rem;text-transform:none}
+ol.idx{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:.6rem;
+  overflow:hidden;background:var(--card);box-shadow:var(--sh)}
+ol.idx li+li{border-top:1px solid var(--line)}
+ol.idx a{display:flex;gap:.7rem;align-items:baseline;padding:.8rem 1rem;
+  color:var(--ink);text-decoration:none}
+ol.idx a:hover,ol.idx a:focus-visible{background:var(--accbg);outline:none}
+ol.idx .n{font-weight:700;color:var(--acc);min-width:1.4rem}
+ol.idx .t{flex:1;line-height:1.5}
+ol.idx .k{font-size:.75rem;color:var(--dim);white-space:nowrap;align-self:center}
+
+/* ── 指摘カード ── */
+article{background:var(--card);border:1px solid var(--line);border-radius:.6rem;
+  padding:1.15rem 1.25rem;margin:0 0 .95rem;box-shadow:var(--sh);scroll-margin-top:1rem}
+article h3{margin:0 0 .2rem;font-size:1.0625rem;line-height:1.45}
+article h3 .n{color:var(--acc);font-weight:700;margin-right:.35rem}
+.at{font-size:.8125rem;color:var(--dim);margin:0 0 .85rem;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+dl{margin:0;display:grid;grid-template-columns:5.5rem 1fr;gap:.5rem .8rem}
+@media (max-width:32rem){dl{grid-template-columns:1fr;gap:.15rem}
+  dt{margin-top:.55rem}}
+dt{font-size:.8125rem;color:var(--dim);font-weight:700;padding-top:.15rem}
+dd{margin:0}
+.pc{display:flex;gap:.5rem;flex-wrap:wrap;margin:.95rem 0 0;padding-top:.75rem;
+  border-top:1px solid var(--line);font-size:.8125rem;color:var(--dim)}
+.pc span{border:1px solid var(--line);border-radius:2rem;padding:.1rem .6rem;white-space:nowrap}
+.pc b{color:var(--ink);font-weight:700}
+code{background:var(--code);padding:.1rem .32rem;border-radius:.22rem;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.875em}
+details{margin:.85rem 0 0}
+details>summary{cursor:pointer;font-size:.875rem;color:var(--acc);font-weight:600;
+  list-style:none;display:flex;align-items:center;gap:.35rem}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"\25B8";font-size:.7rem;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details>summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:.2rem}
+pre{background:var(--code);border:1px solid var(--line);border-radius:.4rem;
+  padding:.85rem .95rem;overflow-x:auto;margin:.65rem 0 0;font-size:.8125rem;line-height:1.6}
+pre code{background:none;padding:0;font-size:1em}
+.why{font-size:.8125rem;color:var(--dim);margin:.6rem 0 0;line-height:1.6}
+.trail{font-size:.875rem;color:var(--dim)}
+.trail p{margin:.5rem 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="lede">
+  <p class="kicker">下書きレビュー・投稿前の説明</p>
+  <h1>Androidでマスクしたメッセージをぼかす — 指摘6件</h1>
+  <p class="act">結論: <b>Approve はせず、6件を下書きで置きたい。</b>マージを止める重さの指摘は0件。ただし同じチャット画面の<b>写真</b>のマスクが Android で効いてへん疑いが未回答で、受入条件（既存 iOS の見え方に寄せる・実機で目視）を判定する画像も PR 本文に無い。</p>
+  <p class="src">getozinc/mypappy-native#1947 · fix/issues_1683 · 1ファイル +30 −7 · head f12de7e</p>
+</section>
+
+<div class="conf">
+  <div>
+    <p class="lbl">コードを読んで言える確信度</p>
+    <p class="num a">100%</p>
+    <p class="sub">6件すべて、現物のコードと expo 公式ドキュメント v54 と GitHub の API で裏を取った。</p>
+  </div>
+  <div>
+    <p class="lbl">実機の見え方を含めた確信度</p>
+    <p class="num b">60%</p>
+    <p class="sub">Android で実際にどう見えるかは一度も動かしてへん。だから6件のうち3件は断定やなく質問の形にしてる。</p>
+  </div>
+</div>
+
+<p class="closer">実機込みを <b>100%</b> にするには: Android エミュレータでこのブランチを動かして ③④① を撮る。ただし今この環境に mypappy-native のローカルコピーが無い（<code>~/ghq/getozinc/mypappy-native</code> が空、worktree も git として壊れてる）ので、まず取り直しが要る。</p>
+
+<h2>6件ぜんぶ（押すと該当箇所へ飛ぶ）</h2>
+<ol class="idx">
+  <li><a href="#f1"><span class="n">①</span><span class="t">マスクされた<b>写真</b>の方は直ってへん</span><span class="k">別コメント</span></a></li>
+  <li><a href="#f2"><span class="n">②</span><span class="t">before / after の画像が空欄</span><span class="k">レビュー本文</span></a></li>
+  <li><a href="#f3"><span class="n">③</span><span class="t">ぼかしが手本より薄くなってる</span><span class="k">質問・修正案つき</span></a></li>
+  <li><a href="#f4"><span class="n">④</span><span class="t">自分が送ったメッセージが隠れる時の見え方</span><span class="k">質問</span></a></li>
+  <li><a href="#f5"><span class="n">⑤</span><span class="t">マージすると親が閉じて子が残る</span><span class="k">別コメント</span></a></li>
+  <li><a href="#f6"><span class="n">⑥</span><span class="t">数値がファイルに直書き</span><span class="k">SUGGEST</span></a></li>
+</ol>
+
+<h2>1件ずつの中身</h2>
+
+<article id="f1">
+  <h3><span class="n">①</span>マスクされた<b>写真</b>の方は直ってへん</h3>
+  <p class="at">ChatMessageImageView.tsx:92 — PR の差分の外</p>
+  <dl>
+    <dt>どうなる</dt><dd>Android で、隠すべき写真がぼかされてへん。うっすら白っぽくなるだけで何の写真かは分かる。</dd>
+    <dt>なぜ</dt><dd>チャットには文字のメッセージと写真のメッセージがあって、両方マスクの対象。このPRが直したのは文字の方だけ。写真の方には「Android でぼかしを有効にする指定」（<code>experimentalBlurMethod</code>）が付いてへん。expo 公式ドキュメント v54 は、その指定が無い書き方を「iOS でだけぼかしになる。Android では半透明の背景が付いたビューになる」と明記してる。</dd>
+    <dt>どうする</dt><dd>このPRに含めるか、別の子Issue に切るかを決めてもらう。無料会員に見せたくない写真の話やから、文字が透けるより影響が大きい。</dd>
+  </dl>
+  <div class="pc"><span>コードだけ <b>100%</b></span><span>実機込み <b>85%</b></span><span>白っぽさの度合いだけ未測</span></div>
+  <details><summary>投稿する文面</summary>
+<pre><code>[Q] マスクされた画像の方も Android で同じ問題が出ていませんか
+
+`ChatMessageImageView.tsx:92` の `BlurView` には `experimentalBlurMethod` が
+付いていません。今回の PR の前提どおりなら、Android では半透明が乗るだけで
+マスク画像がほぼ見えてしまいます。
+同じ原因なので、このPRに含めるか別 SBI に切るか決めたいです。判断は任せます 🙏</code></pre>
+  <p class="why">PR差分の外なので行に紐づけられん。だから別コメント。修正案は付けん（直す場所がこのPRの範囲外で、含めるかがまだ決まってへんから）。</p>
+  </details>
+</article>
+
+<article id="f2">
+  <h3><span class="n">②</span>before / after の画像が空欄</h3>
+  <p class="at">PR 本文 — レビュー本文に置く</p>
+  <dl>
+    <dt>どうなる</dt><dd>レビューする側が、受入条件を満たしたか判定できる材料を持ってへん。</dd>
+    <dt>なぜ</dt><dd>親PBI は受入条件を「実機で目で見て確認」、見た目のゴールを「既存 iOS の見せ方に寄せる」と決めてる。今回は Android だけ強さと白い薄膜を足してるから、iOS と並べた画像が無いと寄せられたかを誰も判定できん。PR本文の画像欄は空で、確認は Android エミュレータのみ・実機は QA に委ねると書かれてる。</dd>
+    <dt>どうする</dt><dd>Android と iOS のマスク表示を並べたスクショを本文に貼ってもらう。</dd>
+  </dl>
+  <div class="pc"><span>コードだけ <b>100%</b></span><span>実機込み <b>100%</b></span><span>本文が空という事実だけの話</span></div>
+  <details><summary>投稿する文面</summary>
+<pre><code>UI の変更なのに、本文の before/after 画像が空のままです。
+親 PBI は受入基準を実機目視、ビジュアルゴールを「既存 iOS の見せ方に寄せる」と
+決めています。今回は Android だけ intensity と白 wash を足しているので、
+iOS と並べた画像が無いとそこを判定できません。
+Android と iOS のマスク表示を並べたスクショを本文に貼ってもらえると助かります。</code></pre>
+  <p class="why">行やなく PR 全体の話やから、レビュー本文に置く。修正案は付けん（コードの修正やない）。</p>
+  </details>
+</article>
+
+<article id="f3">
+  <h3><span class="n">③</span>ぼかしが手本より薄くなってる</h3>
+  <p class="at">ChatMessage.tsx:92 — 行コメント・修正案つき</p>
+  <dl>
+    <dt>どうなる</dt><dd>手本にした実装と同じ「強さ90」と書いてるのに、実際のぼかしは半分の濃さになってる。</dd>
+    <dt>なぜ</dt><dd>Android のぼかしは「強さ ÷ 割り算の係数」で決まる。この係数（<code>blurReductionFactor</code>）を書かんと自動で4になる。親PBI が手本として名指しした実装（プロフィールの秘密情報を隠すモザイク）は係数に2を指定してる。同じ90でも濃さは半分になって、薄い分を白い薄膜で補ってる形。</dd>
+    <dt>どうする</dt><dd>係数を2に揃えるか、弱めたのが意図的ならその理由をコメントに残してもらう。</dd>
+  </dl>
+  <div class="pc"><span>コードだけ <b>100%</b></span><span>実機込み <b>60%</b></span><span>目で見て問題になるかは未測</span></div>
+  <details><summary>投稿する文面（ワンクリックで当てられる修正案つき）</summary>
+<pre><code>[Q] `blurReductionFactor` を既定の 4 のままにしたのは意図的ですか
+
+`blurReductionFactor` は Android 専用で、既定 4 は「ぼかしの強さを 4 で割る」
+挙動です。親 PBI が参照実装に指定した MosaicOverlay は 2 なので、
+同じ intensity=90 でも実効のぼかしは半分になります。
+
+```suggestion
+              blurReductionFactor={2}
+              style={StyleSheet.absoluteFill}
+```
+
+意図的に弱めているなら、その理由をコメントに残してもらえると助かります。</code></pre>
+  </details>
+</article>
+
+<article id="f4">
+  <h3><span class="n">④</span>自分が送ったメッセージが隠れる時の見え方</h3>
+  <p class="at">ChatMessage.tsx:95 — 行コメント</p>
+  <dl>
+    <dt>どうなる</dt><dd>白い薄膜は相手の吹き出し（薄いグレー）に合わせた値やのに、自分の吹き出し（オレンジ地・白文字）にも同じものが乗る経路が生きてる。</dd>
+    <dt>なぜ</dt><dd>コードを追うと、自分が送ったメッセージも同じ表示部品にマスク指定を渡してる。相手の吹き出しは <code>#EEEEEE</code>、自分の吹き出しはブランド色のオレンジ。同じ白い薄膜を40%重ねると見え方が変わる。</dd>
+    <dt>どうする</dt><dd>Android で自分側のマスク状態を見て確認してもらう。実際に起きんケースなら、それが分かるコメントか型で絞ってもらう。</dd>
+  </dl>
+  <div class="pc"><span>コードだけ <b>100%</b></span><span>実機込み <b>40%</b></span><span>その経路が本番で起きるかが未測</span></div>
+  <details><summary>投稿する文面</summary>
+<pre><code>[Q] 自分が送ったメッセージがマスクされた時も Android で確認できていますか
+
+wash の白 40% は相手の吹き出し（`#EEEEEE`）に合わせた値だと思うのですが、
+`ChatMessageMine` も同じ `ChatMessageView` に `isMasked` を渡しています。
+自分の吹き出しは `fill.primary` のオレンジ地に白文字なので、同じ wash だと
+見え方が変わりそうかなと。
+自分側がマスクされるケースが実際に無いなら、それが分かるコメントか型で
+絞れると読み手が助かります。</code></pre>
+  <p class="why">修正案は付けん。直し方が「確認して問題なし」か「型で絞る」かで変わるので、回答待ちになる。</p>
+  </details>
+</article>
+
+<article id="f5">
+  <h3><span class="n">⑤</span>マージすると親が閉じて子が残る</h3>
+  <p class="at">PR 本文の <code>Closes</code> — 別コメント</p>
+  <dl>
+    <dt>どうなる</dt><dd>親PBI が自動で閉じて、実装側の子Issue が開いたまま取り残される。</dd>
+    <dt>なぜ</dt><dd>PR本文の <code>Closes</code>（マージ時にその Issue を自動で閉じるキーワード）が親PBI の getozinc/mypappy#1683 を指してる。運用は子を閉じる形。あわせて子Issue の getozinc/mypappy-native#1950 の進捗欄が Icebox のままで、親の「コードレビュー」と揃ってへん。</dd>
+    <dt>どうする</dt><dd><code>Closes #1950</code> に差し替えて、子Issue の進捗欄を親と同じに揃えてもらう。</dd>
+  </dl>
+  <div class="pc"><span>コードだけ <b>100%</b></span><span>実機込み <b>100%</b></span><span>GitHub の API で現状を取得済み</span></div>
+  <details><summary>投稿する文面</summary>
+<pre><code>`Closes` の宛先が親 PBI（getozinc/mypappy#1683）になっています。
+このまま merge すると PBI が閉じて、実装側の SBI である
+getozinc/mypappy-native#1950 が open で残ります。運用は SBI を閉じる形です。
+`Closes #1950` に差し替えてもらえると助かります。あと #1950 の Status が
+Icebox のままなので、PBI と同じコードレビューに揃えたいです。</code></pre>
+  <p class="why">GitHub の bot も近い指摘を出してるけど、bot は「実装用の Issue をこのリポジトリに作れ」と言うてて的が外れてる（#1950 はもう在る）。結論が違うので別で出す。行に紐づかんので別コメント。</p>
+  </details>
+</article>
+
+<article id="f6">
+  <h3><span class="n">⑥</span>数値がファイルに直書き</h3>
+  <p class="at">ChatMessage.tsx:87 — 行コメント・一番軽い分類</p>
+  <dl>
+    <dt>どうなる</dt><dd>あとで「ぼかしを濃くしよう」となった時、2箇所直さんとズレる。</dd>
+    <dt>なぜ</dt><dd>強さ90と白い薄膜40%がこのファイルに直接書かれてて、同じ値が手本のモザイク実装にも直書き。いま2箇所に散ってる。</dd>
+    <dt>どうする</dt><dd>既存の「いいねタブ」のぼかしと同じく、数値を1か所に集めた置き場（<code>constants/chat.ts</code>）から読む形に寄せる。やるかは相手に任せる。</dd>
+  </dl>
+  <div class="pc"><span>コードだけ <b>100%</b></span><span>実機込み <b>100%</b></span><span>見え方は変わらん話</span></div>
+  <details><summary>投稿する文面</summary>
+<pre><code>[SUGGEST] (MAINTAIN-MAGIC-NUM-2) ぼかしの数値を `constants/chat.ts` に出したいかなと
+
+Android の intensity 90 と wash の `rgba(255, 255, 255, 0.40)` が直書きで、
+同じ値が MosaicOverlay 側にも直書きです。
+`LikeView` は `@/constants/like` の `LIKE_BLUR_INTENSITY_ANDROID` / `_IOS` を
+読む形なので、既存の `constants/chat.ts` に倣って置くと揃います。
+import 追加が伴うので suggestion は付けていません。今回やるかは任せます 🙏</code></pre>
+  <p class="why">修正案を付けん理由: 置き場への追加と読み込みの追加がセットで要るので、修正案だけ当てるとビルドが壊れる。</p>
+  </details>
+</article>
+
+<h2>どこまで調べたか</h2>
+<div class="trail">
+<details><summary>読んだもの</summary>
+<p>親PBI getozinc/mypappy#1683「[bug] メッセージのモザイク表示が不安定」— 本文とコメント15件すべて。子Issue getozinc/mypappy-native#1950 — 本文（コメント0件）。起票元の Slack スレッド — ログイン済み Chrome 経由で取得。関連PBI getozinc/mypappy#1155（いいねタブのモザイク）— 本PRの判断には影響なし。新しいURLがゼロになるまで巡回済み。</p>
+<p>関連コード — 手本のモザイク実装、いいねタブ、自分／相手メッセージ、メッセージ一覧、写真メッセージ、テーマ定義。既存レビュー — CodeRabbit は inline コメント無しで Approved、未解決のレビュースレッドは0件。</p>
+</details>
+<details><summary>別のAI（Codex）に自分の指摘を潰させた結果 — 3周で合意</summary>
+<p>1周目: ③が反証された。「手本と同じ」というコメント文は3項目に限定した言い方なので事実誤認とは言えない、と。その主張は取り下げた。</p>
+<p>2周目: ③を「係数を既定のままにしたのは意図的か」という質問だけに絞り直して再提出 → 合意。</p>
+<p>3周目: 親PBI のコメント全読で分かった内容を提出し、指摘1件を取り下げた（削除されたコメントのホワイトアウト懸念は、要件確定の時点で既に決着済みやった）。②⑤は合意。Codex 側からの新規指摘は0件、未解決の対立は0件。</p>
+</details>
+</div>
+
+</div>
+</body>
+</html>
