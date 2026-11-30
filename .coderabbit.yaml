@@ -8,6 +8,14 @@ reviews:
   poem: false
   auto_review:
     enabled: true
+  path_filters:
+    # npx skills add --copy で入れた第三者の skill 5つ。上流をそのまま置いている（skills-lock.json に版とハッシュ）。
+    # ライセンスは doc/LICENSE_INVENTORY.md にある。
+    - "!.claude/skills/meiseki/**"
+    - "!.claude/skills/yomiyasu/**"
+    - "!.claude/skills/no-ai-slop-ja/**"
+    - "!.claude/skills/frontend-design/**"
+    - "!.claude/skills/pdf/**"
   tools:
     biome:
       enabled: true  # any/as/typeof等の静的パターンは Biome に委譲
