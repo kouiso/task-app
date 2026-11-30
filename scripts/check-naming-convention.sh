@@ -19,6 +19,15 @@ cd "$REPO_ROOT"
 violations=0
 LC_ALL=C
 
+# npx skills が書く skills-lock.json に載る skill 名（1行に1つ）。整形の仕方に依存せず JSON として読む。
+# 毎ファイルで起動しないよう、ここで1回だけ読む。lock が無い・壊れている時は空にして、例外を認めない
+LOCKED_SKILLS="$(node -e '
+try {
+  const lock = JSON.parse(require("node:fs").readFileSync("skills-lock.json", "utf8"));
+  console.log(Object.keys(lock.skills ?? {}).join("\n"));
+} catch {}
+' 2>/dev/null || true)"
+
 is_exempt() {
   local path="$1"
   local basename
@@ -70,7 +79,7 @@ is_exempt() {
     .claude/skills/*/*)
       local skill="${path#.claude/skills/}"
       skill="${skill%%/*}"
-      if [ -f skills-lock.json ] && grep -qF "    \"${skill}\": {" skills-lock.json; then
+      if [ -n "$LOCKED_SKILLS" ] && printf '%s\n' "$LOCKED_SKILLS" | grep -qxF -- "$skill"; then
         return 0
       fi
       ;;

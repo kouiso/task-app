@@ -217,6 +217,7 @@ SOFTWARE.
 ## Required Maintenance
 
 - When adding or updating a skill with `npx skills`, update the "Vendored AI Skills" table (commit and license) and keep the upstream license text where the skill folder does not ship one.
+<!-- `npx skills` で skill を追加・更新するときは、「Vendored AI Skills」の表（commit とライセンス）を更新し、skill のフォルダに LICENSE が無い場合は上流のライセンス本文を残すこと。 -->
 
 - When adding a new screenshot, record whether it is a TaskApp app capture, a local editor/terminal capture, or a third-party service UI capture.
 - When adding a new scaffold template copied from upstream source, add the upstream project, license, URL, copied file, and required attribution to this inventory.
