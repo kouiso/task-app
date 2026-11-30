@@ -63,11 +63,17 @@ is_exempt() {
     patches/*.patch) return 0 ;;
   esac
 
-  # npx skills で上流から入れた skill(skills-lock.json に取得元と版がある)。
-  # SKILL.md が FORMS.md などを名前で参照し、LICENSE も上流の名前で残す必要があるので改名しない
+  # npx skills で上流から入れた skill。skills-lock.json に載る名前だけを、上流のファイル名のまま通す
+  # (SKILL.md が FORMS.md などを名前で参照し、LICENSE も上流の名前で残す必要があるので改名しない)。
+  # AGENTS.md の例外の書き方と同じく、名前をここへ固定で書かず lock を正本にする
   case "$path" in
-    .claude/skills/meiseki/*|.claude/skills/yomiyasu/*|.claude/skills/no-ai-slop-ja/*) return 0 ;;
-    .claude/skills/frontend-design/*|.claude/skills/pdf/*) return 0 ;;
+    .claude/skills/*/*)
+      local skill="${path#.claude/skills/}"
+      skill="${skill%%/*}"
+      if [ -f skills-lock.json ] && grep -qF "    \"${skill}\": {" skills-lock.json; then
+        return 0
+      fi
+      ;;
   esac
 
   # 既存レガシーの猶予リスト(全リポジトリで広く参照されており改名の影響範囲が大きいため

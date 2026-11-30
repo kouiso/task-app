@@ -25,8 +25,8 @@ model: sonnet
 
 ## 検査と commit
 
-- `npx textlint <書いた Day>`・`bash scripts/curriculum-qa/check_quality.sh <書いた Day>`・`python3 scripts/curriculum-qa/run_writing_lint.py material/30days-curriculum/`。corpus 全体の検査（`bash .github/ci/run.sh material-corpus` など）は gate-runner に頼んでよい。
-- commit は lint-staged（textlint と check_quality が走る）を通す。`--no-verify`・`--force`・`git reset --hard/--soft/--mixed` は使わない。`git add -A`・`git add .` は使わず、パスを名指しする。
+- `npx textlint <書いた Day>`・`bash scripts/curriculum-qa/check_quality.sh <書いた Day>`・`python3 scripts/curriculum-qa/run_writing_lint.py material/30days-curriculum/`。corpus 全体の検査（`bash .github/ci/run.sh material-corpus` など）は自分で流すか、呼び出し元に gate-runner での実行を頼む（サブエージェントは別のサブエージェントを呼べない）。
+- commit は lint-staged（textlint と check_quality が走る）を通す。`--no-verify`・`--force`・`git reset --hard/--soft/--mixed` は使わない。`git add -A`・`git add .`・`git commit -a` は使わず、パスを名指しする。
 - commit は英語の Conventional Commits（例: `docs(curriculum): write day 12 ...`）。末尾の2行（Co-Authored-By と Claude-Session）は、そのセッションのシステムが指定する文面をそのまま写す。
 - 公開リポジトリなので、commit メッセージにもファイルにも非公開リポジトリの名前を書かない。
 - 頼まれていない push・PR・Issue・コメントはしない。

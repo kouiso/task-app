@@ -24,11 +24,11 @@ Skill ツールで `material-writing` を呼ぶ（呼ばないとフックが教
 ## 検査と commit
 
 `npx textlint <直した Day>`・`bash scripts/curriculum-qa/check_quality.sh <直した Day>`・`python3 scripts/curriculum-qa/run_writing_lint.py material/30days-curriculum/`。落ちたら直してやり直す。
-commit は lint-staged を通す。英語の Conventional Commits。末尾の2行はそのセッションのシステムが指定する文面をそのまま写す。`--no-verify`・`--force`・`git reset --hard/--soft/--mixed`・`git add -A` は使わない。非公開リポジトリの名前を書かない。頼まれていない push・PR・Issue・コメントはしない。
+commit は lint-staged を通す。英語の Conventional Commits。末尾の2行はそのセッションのシステムが指定する文面をそのまま写す。`--no-verify`・`--force`・`git reset --hard/--soft/--mixed`・`git add -A`・`git add .`・`git commit -a` は使わず、パスを名指しする。非公開リポジトリの名前を書かない。頼まれていない push・PR・Issue・コメントはしない。
 
 ## 返す報告（短く）
 
 - 指摘ごとの結果（直した／止めた＋コード側の要望）と、直した行の範囲
 - 同じ書き方を他の Day から探した grep の結果
 - commit の SHA、流した検査のコマンドと rc（流していない物は「未確認」）
-- finding-skeptic に再反証させる箇所の一覧
+- finding-skeptic に再反証させる箇所の一覧（呼び出し元が finding-skeptic を呼び、結果を `audit/gate3/dayNN.md` へ残す。この agent は `audit/` を書かない）
