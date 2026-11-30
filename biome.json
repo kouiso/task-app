@@ -1,7 +1,15 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.15/schema.json",
   "files": {
-    "includes": ["**", "!.claude/skills/review-pr/assets"]
+    "includes": [
+      "**",
+      "!.claude/skills/review-pr/assets",
+      "!.claude/skills/meiseki",
+      "!.claude/skills/yomiyasu",
+      "!.claude/skills/no-ai-slop-ja",
+      "!.claude/skills/frontend-design",
+      "!.claude/skills/pdf"
+    ]
   },
   "vcs": {
     "enabled": true,
