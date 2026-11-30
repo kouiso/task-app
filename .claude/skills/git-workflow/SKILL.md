@@ -78,7 +78,7 @@ A `production` branch may exist in the local repository, but it is a **dummy bra
 
 - **Prohibited**: `#429` (this links to Issue #429 in the same repository)
 
-- **Required**: `getozinc/mypappy#429` (fully qualified format)
+- **Required**: `example-org/example-app#429` (fully qualified format)
 
 **Reason**: In projects where multiple repositories are linked, the shorthand `#429` links to the current repository's issue, not the intended one in another repository.
 
@@ -213,11 +213,11 @@ A `production` branch may exist in the local repository, but it is a **dummy bra
 
 ### Project Knowledge Base
 
-Stable foundational information for the MYPAPPY project (repository structure, payment system architecture, tech stack, etc.) is consolidated in the following file:
+Stable foundational information for the EXAMPLE-APP project (repository structure, payment system architecture, tech stack, etc.) is consolidated in the following file:
 
 - **`knowledge.md`**: A knowledge base recording the project's stable information.
 
-  - Repository structure (mypappy, mypappy-api, mypappy-native, mypappy-web)
+  - Repository structure (example-app, example-app-api, example-app-native, example-app-web)
 
   - Payment system information (CREDIX, UnivaPay, Stripe, RevenueCat)
 

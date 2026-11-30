@@ -67,7 +67,7 @@ MCPサーバー設定を最適化し、コンテキストウィンドウを効�
 
 ## Project-Specific Recommendations
 
-### Mypappy Web Project
+### Example App Web Project
 **Recommended Active MCPs** (8 total):
 1. ✅ mcp_github (PR, issues, commits)
 2. ✅ mcp_filesystem (file ops)
@@ -82,7 +82,7 @@ MCPサーバー設定を最適化し、コンテキストウィンドウを効�
 - mcp_figma (use figma-design-reader agent instead)
 - mcp_slack (not needed for web team)
 
-### Mypappy API Project
+### Example App API Project
 **Recommended Active MCPs** (7 total):
 1. ✅ mcp_github
 2. ✅ mcp_filesystem
@@ -92,7 +92,7 @@ MCPサーバー設定を最適化し、コンテキストウィンドウを効�
 6. ✅ mcp_bash (docker, npm commands)
 7. ✅ mcp_gdrive
 
-### Mypappy Native Project
+### Example App Native Project
 **Recommended Active MCPs** (8 total):
 1. ✅ mcp_github
 2. ✅ mcp_filesystem
