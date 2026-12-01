@@ -87,7 +87,12 @@ Origin: 2026-08-10 — example-org/example-web#3193 で `MODE: PENDING` と宣�
 - Codex へ渡す時は、このモード判定の節を prompt に**そのまま貼る**（レビューは Devin へ渡さん、kouiso 2026-11-10）。
   Codex は `.claude/skills/` を自動で読まんので、貼らんと READ-ONLY が効かん。
   貼る範囲は「## モード判定」から「### 配布」の直前まで。
-- 公開リポジトリでは Devin Review（devin-ai-integration の bot。PR 作成時に自動で走る。走らん時は PR に「/devin review」とコメントして起動する）を全 PR に使う。🚩（bug/issue）付きの指摘は必ず直す。🚩以外はマージ前に直すか、返信で答える。レビュー担当は Devin Review の指摘を入力として読み、自分の判断は自分で書く（kouiso 2026-11-30「公開リポジトリはDevinReviewをガンガン使ってください」）。
+- **公開リポジトリの Devin Review**:
+  - 対象: 公開かどうかは `gh repo view <owner/repo> --json visibility --jq .visibility` が `PUBLIC` かで決める。公開なら全 PR で Devin Review（devin-ai-integration の bot）を使う。
+  - 起動: Devin Review は PR 作成時に自動で走るとは限らない。今の head（`headRefOid`）にレビューが無ければ、PR の作成者か監督が、この skill の外で別の操作として `/devin review` とコメントして起動する。コメントが使えない時は Devin API の pr-reviews へ PR の URL を POST する。この skill を実行している間は、READ-ONLY でも PENDING でも、起動のコメントも API の呼び出しもしない。
+  - 書く1行: 今の head で Devin Review が未実施か実行中なら「Devin Review: 今の head <sha> では未実施（または実行中）」と書いて続ける。READ-ONLY は帳票と報告の1行目、PENDING は帳票・Phase 6 の引き継ぎ・報告の1行目に書く。完了済みなら書かない。
+  - マージの前: Devin Review の未解決スレッドを全部直すか、直さない理由を返信して resolve する。CodeRabbit が出ている PR は、その指摘も同じく解決する。
+  - 位置づけ: レビュー担当は2つの bot の指摘を入力として読み、判断は自分で書く。2つは補助であって、マージ条件のレビューには数えない（kouiso 2026-11-30「公開リポジトリはDevinReviewをガンガン使ってください」「PublicPRはDevinレビューに全て合格するのを必須要件とします。（無料なので）Coderabbitが出ている場合はcoderabbitの指摘も解決が必要です」）。
 
 Origin: 2026-07-30 kouiso 「review-pr なら投稿しない。pending という引数がつくと draft 投稿する
 ための今回のフローが走るというのは維持して欲しいです（codex でも cc どのアカウントでも
@@ -1074,7 +1079,9 @@ Gate requirements:
 
 #### 2d — Codex adversarial cross-review (Claude subagent fallback) (mandatory — ALL scales, including Trivial)
 
-After the unified Coverage Matrix exists (2c for Small/Medium/Large; the parent's directly-produced matrix for Trivial), cross-examine the candidate findings with Codex (a second, independent engine) BEFORE Phase 3 triage; if Codex is unavailable, a fresh read-only Claude subagent that has not seen this review runs the same rounds. Purpose: (1) refute Claude-side false positives, (2) surface misses that Claude's systematic blind spots hide. Never Devin or Grok (kouiso 2026-11-10: 「devinは点検であんまりやくにたたないから君たちのチームで動いたほうがいいよ」「1でありつつclaudeかcodex」). This is the review-workflow application of `~/.claude/rules/external-delegation.md`; Codex counts toward the one-session-per-project cap.
+公開リポジトリでも、この 2d は省略しない。Devin Review と CodeRabbit の指摘は、Phase 2 の候補と同じ扱いで読み、この 2d の相互確認にかける。Devin Review は入力であって、2d を走らせる engine でも、2d の代わりでもない。この2者のスレッドだけは、Phase 1 の取得結果を使い回さず、2d の手順 3 の前に `gh api graphql` の query（mutation は使わない）で `reviewThreads` を取り直して読む。数える対象は、head を問わず isResolved=false の全スレッドで、isOutdated のものは別に数を書く。Devin Review が実行中か未実施なら、手元にある分で 2d を回し、帳票に「未完了」と書く。Phase 3 に入った後に届いた指摘は、3a からトリアージし直す。Devin Review と CodeRabbit の指摘は Phase 3e の W に数えない（W は 2d の異議だけ）。2d の出力行は `Cross-review @<sha>` か `Cross-review unavailable:` のままで、`Cross-review skipped` の行は作らない。
+
+After the unified Coverage Matrix exists (2c for Small/Medium/Large; the parent's directly-produced matrix for Trivial), cross-examine the candidate findings with Codex (a second, independent engine) BEFORE Phase 3 triage; if Codex is unavailable, a fresh read-only Claude subagent that has not seen this review runs the same rounds. Purpose: (1) refute Claude-side false positives, (2) surface misses that Claude's systematic blind spots hide. Never Devin or Grok as the cross-review engine (reading Devin Review findings as input, described in the paragraph above, is a separate matter) (kouiso 2026-11-10: 「devinは点検であんまりやくにたたないから君たちのチームで動いたほうがいいよ」「1でありつつclaudeかcodex」). This is the review-workflow application of `~/.claude/rules/external-delegation.md`; Codex counts toward the one-session-per-project cap.
 
 Procedure:
 
@@ -1322,6 +1329,8 @@ Mechanical branch on counts (no AI judgment):
 | `[MUST] = 0` AND `[SHOULD] >= 1` | Phase 4a (post SHOULD and below, **never Approve**) |
 | `[MUST] = 0` AND `[SHOULD] = 0` AND cross-review unresolved W = 0 | 3-option AskUserQuestion to kouiso: (1) Approve / (2) Post SUGGEST 以下 only / (3) Skip everything |
 | `[MUST] = 0` AND `[SHOULD] = 0` AND cross-review unresolved W ≥ 1 | NO Approve option — present the unresolved reviewer objections to kouiso for arbitration first (2d step 8) |
+
+公開リポジトリでは、Approve の選択肢の説明に、head を問わない Devin Review と CodeRabbit の未解決スレッド数を書く。W = 0 は「2d の異議が無い」という意味だけで、「bot の指摘が解決済み」という意味ではない。未解決が1件以上なら「未解決 N 件。解決するまでマージしない」と添える。
 
 **UI unseen = not Claude's call.** WHEN the diff touches anything rendered (component, style,
 copy, layout) AND the changed screen has not been looked at on a device / dev env at this head
@@ -1727,7 +1736,7 @@ Detection: a PR is named by number without repo + title/feature on first mention
 
 `sheet-preflight.py` は形が揃っとるかしか見ん。**中身が伝わるかは別の目に見せる。**
 build-v の帳票が出来たら、送る前に独立したレビュアーへ渡す。Reviewer-A は新しく呼んだ
-読み取り専用の Claude subagent、Reviewer-B は Codex（skill `codex-delegation`）。Devin と Grok は使わん（kouiso 2026-11-10）。
+読み取り専用の Claude subagent、Reviewer-B は Codex（skill `codex-delegation`）。Devin と Grok は使わん（kouiso 2026-11-10）。これは build-v の帳票のレビュアーの話で、公開リポジトリの Devin Review の指摘を入力として読む運用（2d 冒頭）とは別。
 片方が落ちとる時は生きとる方で2本走らせ、「同一ベンダー2本＝独立性は担保できず」と明記する。
 
 レビュアーに渡すプロンプト（英語・帳票のHTMLを全文貼る）:
