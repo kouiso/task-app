@@ -1,1 +1,0 @@
-../../prompt/agents/tdd-guide.md

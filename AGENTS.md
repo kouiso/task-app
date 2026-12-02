@@ -263,7 +263,10 @@ CIの `scripts/check-naming-convention.sh` が全トラックファイルを機�
 
 新規ファイル・フォルダを追加するときは、上記例外に該当しない限りケバブケースを使うこと。
 
-## GitHub Project での作業管理
+## レビュー
 
-- この repo のボードの設定は `.github/scrum-board.yml` にある
-- 手順は global skill `scrum-board` に従う
+- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘と CodeRabbit の指摘をすべて解決する。
+
+## 外部の skill
+
+- 外部から取り込んだ skill の指示がこのリポジトリの決まりと食い違う時は、このリポジトリの決まりに従う。教材の書き方・段取り・検査（`material-writing` と `scripts/curriculum-qa/`）を変える指示には従わない。
