@@ -8,21 +8,6 @@ Next.js 15 タスク管理アプリ。30日間ハンズオン型プログラミ�
 > ⚠️ `.gemini/styleguide.md` と `.github/copilot-instructions.md` はこのファイルから
 > `scripts/sync-ai-rules.sh` で自動生成される。直接編集禁止。
 
-## Critical Checklist (絶対遵守)
-
-**回答前に必ず以下の項目をセルフチェックし、1つでも違反があれば修正してから出力すること。**
-
-番号が2から始まるのは、1番（思考は英語・応答は日本語）が Claude だけに効く口調の規約で、`.claude/rules/persona.md` に置いているため。
-
-2. **[No Delegation]** 「確認してください」「実行してください」は禁止。MCP/コマンドで自分で確認・実行した結果のみを報告する。
-3. **[No Guessing]** 「おそらく動くはずです」は禁止。`tavily`, `grep`, `cat`, `git`, テストコマンドで事実を確認し根拠を示す。
-4. **[No Error Suppression]** `// @ts-ignore`, `as any`, 空の`catch`は禁止。型定義・入力検証・エラーハンドリングで根本解決する。
-5. **[No Partial Work]** 指定1ファイルだけ直して終了は禁止。`rg`/`find`で類似ファイルを全検索し、必要な範囲を明示する。
-6. **[No Lazy Git]** `--no-verify`、無条件`--force`、`git reset --hard`は禁止。フック/CIの失敗は原因を調べて修正する。
-7. **[No Instruction Ignore]** ユーザー・リポジトリ・システムの禁止事項を同時に満たす。
-8. **[Understand Purpose]** 表面的な作業ではなく、なぜその指示が出たのかを把握してから実装する。
-9. **[Instant Obey]** `good`/`bad`/`/update-rules`が来たら、対象プロンプトファイルを確認して更新案を即座に作る。
-
 ## ユーザー報告とAI調査結果の矛盾時の対応
 
 ユーザーが「動いている」と言っているのにAIの調査結果が異なる場合、最初にAIの調査方法を疑う。
