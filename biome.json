@@ -3,7 +3,6 @@
   "files": {
     "includes": [
       "**",
-      "!.claude/skills/review-pr/assets",
       "!.claude/skills/meiseki",
       "!.claude/skills/yomiyasu",
       "!.claude/skills/no-ai-slop-ja",
