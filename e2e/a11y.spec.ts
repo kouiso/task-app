@@ -86,8 +86,25 @@ test.describe('Accessibility: authenticated pages', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('tab', { name: 'すべて' })).toBeFocused();
 
+    const todoTasksResponse = page.waitForResponse(
+      (response) => response.url().includes('task.getAll') && response.status() === 200,
+    );
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: '未対応' })).toBeFocused();
+
+    const todoTab = page.getByRole('tab', { name: '未対応' });
+    await expect(todoTab).toBeFocused();
+    await expect(todoTab).toHaveAttribute('aria-selected', 'true');
+
+    // Radix のタブは aria-controls で tabpanel を指す。実在しなければ axe の critical 違反になる
+    const panelId = await todoTab.getAttribute('aria-controls');
+    if (!panelId) {
+      throw new Error('選択中タブに aria-controls がありません');
+    }
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('id', panelId);
+
+    // 未取得のステータスを取り終わるまで待ち、再描画でフォーカスが body へ落ちないことを確かめる
+    await todoTasksResponse;
+    await expect(todoTab).toBeFocused();
 
     const projectFilter = page.getByRole('combobox', { name: 'プロジェクトフィルター' });
     await expect(projectFilter).toBeVisible();

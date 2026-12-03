@@ -207,7 +207,7 @@
       "counter": "B-11 するだけ",
       "line": 448,
       "text": "…〉 へ入れておけばあとは1件ずつ引くだけで済みます。〈code〉 で包んであるの…",
-      "action": "keep",
+      "action": "fixed",
       "classification": "正当",
       "reason": "精度表 正当: 事実の簡便さ・限定の意味"
     },
@@ -217,7 +217,7 @@
       "counter": "B-11 するだけ",
       "line": 645,
       "text": "…び出す側は4つのグループをただ並べるだけで済みます。見出しに 〈code〉 と件…",
-      "action": "keep",
+      "action": "fixed",
       "classification": "正当",
       "reason": "精度表 正当: 事実の簡便さ・限定の意味"
     },
@@ -227,7 +227,7 @@
       "counter": "B-11 するだけ",
       "line": 684,
       "text": "…関数をそのまま 〈code〉 に適用するだけにすることで、権限ロジックが1か所（…",
-      "action": "keep",
+      "action": "fixed",
       "classification": "正当",
       "reason": "精度表 正当: 事実の簡便さ・限定の意味"
     },
@@ -237,7 +237,7 @@
       "counter": "B-11 するだけ",
       "line": 1342,
       "text": "…足したくなったらこの配列へ1行加えるだけで済みます。分岐と表示はその1行に付いて…",
-      "action": "keep",
+      "action": "fixed",
       "classification": "正当",
       "reason": "精度表 正当: 事実の簡便さ・限定の意味"
     },
@@ -247,7 +247,7 @@
       "counter": "B-11 するだけ",
       "line": 1373,
       "text": "- 新しい表示グループを追加するときは並び順の配列にステータスを足すだけで済む",
-      "action": "keep",
+      "action": "fixed",
       "classification": "正当",
       "reason": "精度表 正当: 事実の簡便さ・限定の意味"
     },

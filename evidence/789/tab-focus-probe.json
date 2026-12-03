@@ -1,0 +1,18 @@
+{
+  "during": {
+    "active": "すべて",
+    "activeRole": "tab",
+    "activeAriaSelected": "true",
+    "activeAriaControls": "radix-_r_b_-content-all",
+    "tabpanels": 1,
+    "spinner": false
+  },
+  "after": {
+    "active": "未対応",
+    "activeRole": "tab",
+    "activeAriaSelected": "true",
+    "activeAriaControls": "radix-_r_b_-content-TODO",
+    "tabpanelIds": ["radix-_r_b_-content-TODO"],
+    "spinner": false
+  }
+}
