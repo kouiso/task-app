@@ -122,9 +122,15 @@ test('workflow: 公開文の対象ごとに concurrency を分ける', () => {
     fileURLToPath(new URL('../workflows/public-content-check.yml', import.meta.url)),
     'utf8',
   );
-  assert.ok(workflow.includes('github.event_name'));
-  assert.ok(workflow.includes('github.event.comment.id'));
-  assert.ok(workflow.includes('github.event.review.id'));
-  assert.ok(workflow.includes("|| 'body'"));
-  assert.match(workflow, /cancel-in-progress:\s*true/);
+  const concurrencyBlock = workflow.match(/concurrency:\n(?<block>(?: {2}.+\n?)+)/)?.groups?.block;
+  assert.ok(concurrencyBlock);
+  const groupLine = concurrencyBlock
+    .split('\n')
+    .find((line) => line.trimStart().startsWith('group:'));
+  assert.ok(groupLine);
+  assert.ok(groupLine.includes('github.event_name'));
+  assert.ok(groupLine.includes('github.event.comment.id'));
+  assert.ok(groupLine.includes('github.event.review.id'));
+  assert.ok(groupLine.includes("|| 'body'"));
+  assert.match(concurrencyBlock, /cancel-in-progress:\s*true/);
 });
