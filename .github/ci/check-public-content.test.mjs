@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
@@ -113,4 +114,17 @@ test('targetKeyFor: 対象ごとに別キーになる', () => {
   assert.equal(targetKeyFor('issue_comment', { comment: { id: 7 } }), 'comment-7');
   assert.equal(targetKeyFor('pull_request_review', { review: { id: 9 } }), 'review-9');
   assert.equal(targetKeyFor('pull_request_review_comment', { comment: { id: 11 } }), 'comment-11');
+});
+
+test('workflow: 公開文の対象ごとに concurrency を分ける', () => {
+  // レビュー本体と各コメントを同じ列へ入れると、同時投稿で片方が未走査のままキャンセルされるため。
+  const workflow = readFileSync(
+    fileURLToPath(new URL('../workflows/public-content-check.yml', import.meta.url)),
+    'utf8',
+  );
+  assert.ok(workflow.includes('github.event_name'));
+  assert.ok(workflow.includes('github.event.comment.id'));
+  assert.ok(workflow.includes('github.event.review.id'));
+  assert.ok(workflow.includes("|| 'body'"));
+  assert.match(workflow, /cancel-in-progress:\s*true/);
 });
