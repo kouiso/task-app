@@ -777,6 +777,22 @@ describe('マイタスクのタブ', () => {
       expect.objectContaining({ placeholderData: keepPreviousData }),
     );
   });
+
+  it('保持データが0件でも取得中は0件と断定しない', () => {
+    mocks.tasks.mockReturnValue({ ...queryResult(undefined, []), isPlaceholderData: true });
+    render(<MyTasksPage />);
+
+    expect(screen.queryByText('条件に合うタスクはありません')).not.toBeInTheDocument();
+    expect(screen.getByText('タスクを取得しています…')).toBeInTheDocument();
+  });
+
+  it('取得済みの結果が0件なら0件と表示する', () => {
+    mocks.tasks.mockReturnValue({ ...queryResult(undefined, []), isPlaceholderData: false });
+    render(<MyTasksPage />);
+
+    expect(screen.getByText('条件に合うタスクはありません')).toBeInTheDocument();
+    expect(screen.queryByText('タスクを取得しています…')).not.toBeInTheDocument();
+  });
 });
 
 describe('マイタスクの取得エラー', () => {
@@ -2507,6 +2523,7 @@ export default function MyTasksPage() {
     isLoading,
     isError: isTasksError,
     error: tasksQueryError,
+    isPlaceholderData,
     refetch: refetchTasks,
   } = api.task.getAll.useQuery(
     {
@@ -2828,7 +2845,10 @@ export default function MyTasksPage() {
 
               {tasks && tasks.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-                  <p>条件に合うタスクはありません</p>
+                  {/* 保持データの表示中は前回の0件が残るだけなので、0件と断定せず取得中であることを伝える */}
+                  <p>
+                    {isPlaceholderData ? 'タスクを取得しています…' : '条件に合うタスクはありません'}
+                  </p>
                 </div>
               )}
             </TabsContent>

@@ -134,6 +134,22 @@ describe('マイタスクのタブ', () => {
       expect.objectContaining({ placeholderData: keepPreviousData }),
     );
   });
+
+  it('保持データが0件でも取得中は0件と断定しない', () => {
+    mocks.tasks.mockReturnValue({ ...queryResult(undefined, []), isPlaceholderData: true });
+    render(<MyTasksPage />);
+
+    expect(screen.queryByText('条件に合うタスクはありません')).not.toBeInTheDocument();
+    expect(screen.getByText('タスクを取得しています…')).toBeInTheDocument();
+  });
+
+  it('取得済みの結果が0件なら0件と表示する', () => {
+    mocks.tasks.mockReturnValue({ ...queryResult(undefined, []), isPlaceholderData: false });
+    render(<MyTasksPage />);
+
+    expect(screen.getByText('条件に合うタスクはありません')).toBeInTheDocument();
+    expect(screen.queryByText('タスクを取得しています…')).not.toBeInTheDocument();
+  });
 });
 
 describe('マイタスクの取得エラー', () => {

@@ -140,6 +140,7 @@ export default function MyTasksPage() {
     isLoading,
     isError: isTasksError,
     error: tasksQueryError,
+    isPlaceholderData,
     refetch: refetchTasks,
   } = api.task.getAll.useQuery(
     {
@@ -461,7 +462,10 @@ export default function MyTasksPage() {
 
               {tasks && tasks.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-                  <p>条件に合うタスクはありません</p>
+                  {/* 保持データの表示中は前回の0件が残るだけなので、0件と断定せず取得中であることを伝える */}
+                  <p>
+                    {isPlaceholderData ? 'タスクを取得しています…' : '条件に合うタスクはありません'}
+                  </p>
                 </div>
               )}
             </TabsContent>

@@ -930,7 +930,15 @@ Step 4 で用意した `{/* タスク一覧は Step 8 でここへ追加しま�
 
 今後の予定と期限なしには `titleClassName` を渡していません。色を付けないのは、急ぎではないからです。4つ全部を目立たせるとどれから手を付ければよいか分からなくなります。色で急かすのは赤とオレンジの2つだけにとどめます。並べる順番も上から「期限切れ・今日・今後・期限なし」と、締め切りが近い順にしてあります。画面を開いた人の目が最初に届く場所へ、いちばん急ぐタスクを置くためです。
 
-タスクが0件の場合のメッセージも追加します。
+タスクが0件の場合のメッセージも追加します。先に Step 4 で書いた useQuery の分割代入へ `isPlaceholderData` を足します。先頭の行をこの形に書き換えてください。
+
+```typescript
+// filepath: src/app/my-task/page.tsx
+// 先頭行に isPlaceholderData を足す
+const { data: tasks, isLoading, isPlaceholderData } =
+```
+
+`isPlaceholderData` は表示中の一覧が `placeholderData` で残した前回の結果かどうかを返します。`true` のあいだは新しい条件の通信が終わっていません。前のタブが0件なら前回の空配列がそのまま表示に残ります。`tasks.length === 0` だけで判断すると通信中なのに「条件に合うタスクはありません」と断言してしまいます。これを避けるため取得中は別の案内を出します。
 
 ```typescript
 {/* filepath: src/app/my-task/page.tsx */}
@@ -939,10 +947,16 @@ Step 4 で用意した `{/* タスク一覧は Step 8 でここへ追加しま�
   <div className="flex flex-col
     items-center justify-center py-12
     text-center text-muted-foreground">
-    <p>条件に合うタスクはありません</p>
+    <p>
+      {isPlaceholderData
+        ? 'タスクを取得しています…'
+        : '条件に合うタスクはありません'}
+    </p>
   </div>
 )}
 ```
+
+取得中は「タスクを取得しています…」が出ます。結果が届いて本当に0件のときだけ「条件に合うタスクはありません」へ切り替わります。
 
 Step 4 に置いた `</TabsContent>` と `</Tabs>` は消さずに残します。4つのグループと0件の案内はどちらも `TabsContent` の中に入ります。
 
@@ -1607,7 +1621,7 @@ export default function MyTasksPage() {
     api.auth.getCurrentUser.useQuery();
   const { data: projects } =
     api.project.getAll.useQuery();
-  const { data: tasks, isLoading } =
+  const { data: tasks, isLoading, isPlaceholderData } =
     api.task.getAll.useQuery(
       {
         assigneeId: currentUser?.id,
@@ -1938,7 +1952,11 @@ export default function MyTasksPage() {
               <div className="flex flex-col
                 items-center justify-center py-12
                 text-center text-muted-foreground">
-                <p>条件に合うタスクはありません</p>
+                <p>
+                  {isPlaceholderData
+                    ? 'タスクを取得しています…'
+                    : '条件に合うタスクはありません'}
+                </p>
               </div>
             )}
           </TabsContent>
@@ -2127,7 +2145,7 @@ export default function MyTasksPage() {
     api.auth.getCurrentUser.useQuery();
   const { data: projects } =
     api.project.getAll.useQuery();
-  const { data: tasks, isLoading } =
+  const { data: tasks, isLoading, isPlaceholderData } =
     api.task.getAll.useQuery(
       {
         assigneeId: currentUser?.id,
@@ -2375,7 +2393,11 @@ export default function MyTasksPage() {
               <div className="flex flex-col
                 items-center justify-center py-12
                 text-center text-muted-foreground">
-                <p>条件に合うタスクはありません</p>
+                <p>
+                  {isPlaceholderData
+                    ? 'タスクを取得しています…'
+                    : '条件に合うタスクはありません'}
+                </p>
               </div>
             )}
           </TabsContent>
