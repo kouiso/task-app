@@ -336,7 +336,8 @@ const { data: tasks, isLoading } =
     },
     {
       enabled: !!currentUser,
-      // タブや絞り込みを変えるたびに isLoading が true に戻ると、ページ全体がスピナーに替わってタブのフォーカスが消える。
+      // タブや絞り込みを変えるたびに isLoading が true に戻ると、
+      // ページ全体がスピナーに替わってタブのフォーカスが消える。
       // 次の結果が届くまで前の一覧を出したままにする。
       placeholderData: keepPreviousData,
     },
@@ -503,7 +504,8 @@ const { data: tasks, isLoading } =
     },
     {
       enabled: !!currentUser,
-      // タブや絞り込みを変えるたびに isLoading が true に戻ると、ページ全体がスピナーに替わってタブのフォーカスが消える。
+      // タブや絞り込みを変えるたびに isLoading が true に戻ると、
+      // ページ全体がスピナーに替わってタブのフォーカスが消える。
       // 次の結果が届くまで前の一覧を出したままにする。
       placeholderData: keepPreviousData,
     },
@@ -1616,7 +1618,8 @@ export default function MyTasksPage() {
       },
       {
         enabled: !!currentUser,
-        // タブや絞り込みを変えるたびに isLoading が true に戻ると、ページ全体がスピナーに替わってタブのフォーカスが消える。
+        // タブや絞り込みを変えるたびに isLoading が true に戻ると、
+        // ページ全体がスピナーに替わってタブのフォーカスが消える。
         // 次の結果が届くまで前の一覧を出したままにする。
         placeholderData: keepPreviousData,
       },
@@ -2135,7 +2138,8 @@ export default function MyTasksPage() {
       },
       {
         enabled: !!currentUser,
-        // タブや絞り込みを変えるたびに isLoading が true に戻ると、ページ全体がスピナーに替わってタブのフォーカスが消える。
+        // タブや絞り込みを変えるたびに isLoading が true に戻ると、
+        // ページ全体がスピナーに替わってタブのフォーカスが消える。
         // 次の結果が届くまで前の一覧を出したままにする。
         placeholderData: keepPreviousData,
       },

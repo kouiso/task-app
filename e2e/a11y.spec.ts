@@ -86,6 +86,20 @@ test.describe('Accessibility: authenticated pages', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('tab', { name: 'すべて' })).toBeFocused();
 
+    let markTaskResponsePending!: () => void;
+    const taskResponsePending = new Promise<void>((resolve) => {
+      markTaskResponsePending = () => resolve();
+    });
+    let releaseTaskResponse!: () => void;
+    const taskResponseRelease = new Promise<void>((resolve) => {
+      releaseTaskResponse = () => resolve();
+    });
+    await page.route('**/api/trpc/task.getAll**', async (route) => {
+      markTaskResponsePending();
+      await taskResponseRelease;
+      await route.continue();
+    });
+
     const todoTasksResponse = page.waitForResponse(
       (response) => response.url().includes('task.getAll') && response.status() === 200,
     );
@@ -102,8 +116,15 @@ test.describe('Accessibility: authenticated pages', () => {
     }
     await expect(page.getByRole('tabpanel')).toHaveAttribute('id', panelId);
 
-    // 未取得のステータスを取り終わるまで待ち、再描画でフォーカスが body へ落ちないことを確かめる
+    // 応答を保留したまま、読み込み中でもフォーカスが残り全面スピナーへ入れ替わらないことを確かめる
+    await taskResponsePending;
+    await expect(todoTab).toBeFocused();
+    await expect(page.locator('.animate-spin')).toHaveCount(0);
+
+    // 応答を解放し、新しい一覧の反映を待ってもフォーカスが body へ落ちないことを確かめる
+    releaseTaskResponse();
     await todoTasksResponse;
+    await expect(page.getByRole('tabpanel')).toBeVisible();
     await expect(todoTab).toBeFocused();
 
     const projectFilter = page.getByRole('combobox', { name: 'プロジェクトフィルター' });
