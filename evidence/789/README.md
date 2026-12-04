@@ -1,15 +1,18 @@
-# #789 の確かめ（2026-12-03）
+# #789 の確かめ
 
-対象は `fix/789-my-task-tabs-a11y`。DB はこの worktree 専用の Docker Compose プロジェクトで起動し、seed 済みの `admin@example.com` でログインして確認した。
+- 再確認: 2026-12-05、head `d666b8eb`（E2E 2本・「取得しています…」の画面）
+- 初回: 2026-12-03（録画・静止画・DOM の値。証跡を足した commit は `27814ab5`。7fb57a47 より前に撮ったもの）
+
+対象は `fix/789-my-task-tabs-a11y`。下の E2E の結果は head `d666b8eb` で取り直した。DB はこの worktree 専用の Docker Compose プロジェクトで起動し、seed 済みの `admin@example.com` でログインして確認した。
 
 ## E2E
 
 ```text
 npx playwright test e2e/a11y.spec.ts -g "my tasks" --reporter=line
-1 passed (11.0s)
+1 passed (10.0s)
 
 npx playwright test e2e/a11y.spec.ts -g "my task filters" --reporter=line
-1 passed (8.1s)
+1 passed (7.1s)
 ```
 
 1本目は `/my-task` で axe の critical 違反がないこと、2本目は `すべて` から `未対応` へ矢印キーで移った後の `aria-controls`・`tabpanel`・通信完了後のフォーカスを確認する。
@@ -29,6 +32,26 @@ npx playwright test e2e/a11y.spec.ts -g "my task filters" --reporter=line
   "activeAriaSelected": "true",
   "activeAriaControls": "radix-_r_b_-content-TODO",
   "tabpanelIds": ["radix-_r_b_-content-TODO"],
+  "spinner": false
+}
+```
+
+## 前の一覧を残している間の画面（head `d666b8eb`）
+
+録画・静止画・DOM の値は 7fb57a47 より前に撮ったので、`isPlaceholderData` で文言を変えた後の画面は次の1枚で示す。
+
+- 静止画: [tab-loading-placeholder.png](./tab-loading-placeholder.png)
+
+手順は、`完了`（0件）を取得済みにしてから `task.getAll` の応答を保留し、`進行中`（タスクあり）へ切り替えた。保留中の値は次のとおり。0件の断定（「条件に合うタスクはありません」）は出ず、フォーカスは `進行中` のタブに残り、ページ全体のスピナーも出ていない。
+
+```json
+{
+  "head": "d666b8eb",
+  "from": "完了",
+  "to": "進行中",
+  "focused": "tab:進行中",
+  "loadingMessage": 1,
+  "emptyAssertion": 0,
   "spinner": false
 }
 ```
