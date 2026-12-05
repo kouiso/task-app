@@ -143,6 +143,15 @@ describe('マイタスクのタブ', () => {
     expect(screen.getByText('タスクを取得しています…')).toBeInTheDocument();
   });
 
+  it('保持データが1件以上でも前のステータスのタスクを出さない', () => {
+    mocks.tasks.mockReturnValue({ ...queryResult(undefined, [task]), isPlaceholderData: true });
+    render(<MyTasksPage />);
+
+    expect(screen.queryByText('前回取得したタスク')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '編集' })).not.toBeInTheDocument();
+    expect(screen.getByText('タスクを取得しています…')).toBeInTheDocument();
+  });
+
   it('取得済みの結果が0件なら0件と表示する', () => {
     mocks.tasks.mockReturnValue({ ...queryResult(undefined, []), isPlaceholderData: false });
     render(<MyTasksPage />);

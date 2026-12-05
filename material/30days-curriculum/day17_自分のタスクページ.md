@@ -338,7 +338,7 @@ const { data: tasks, isLoading } =
       enabled: !!currentUser,
       // タブや絞り込みを変えるたびに isLoading が true に戻ると、
       // ページ全体がスピナーに替わってタブのフォーカスが消える。
-      // 次の結果が届くまで前の一覧を出したままにする。
+      // 前の結果はローディング判定のためだけに保持し、別条件の一覧としては出さない。
       placeholderData: keepPreviousData,
     },
   );
@@ -346,7 +346,21 @@ const { data: tasks, isLoading } =
 
 `status: activeTab === 'all' ? undefined : activeTab` は「すべて」タブのときだけ条件そのものを外す書き方です。ここで `'all'` をそのままサーバーへ送るとリクエストが失敗します。`task.getAll` の `status` は `TODO` や `DONE` といった決まった値しか受け取らないので `'all'` は入力チェックの段階で弾かれるからです。0件が返るのではなく、エラーになります。絞り込みを外したいときは値を空にするのではなく項目ごと `undefined` にする、と覚えてください。そして `useQuery` の引数に `activeTab` が入ったのでタブを押すたびにこの query は新しい条件で走り直します。取り直しの処理を自分で書く場所はありません。
 
-`placeholderData: keepPreviousData` は次の結果が届くまで前の一覧を残す指定です。この指定が無いとタブを押すたびに `isLoading` が `true` へ戻ります。Step 3 の分岐はページ全体をスピナーへ替えるので、キーボードで選んでいたタブそのものが画面から外れます。フォーカスとはキーボードの入力を受け取っている要素のことです。タブが外れると矢印キーでの移動を続けられません。
+`placeholderData: keepPreviousData` は次の結果が届くまで前の結果を内部へ残す指定です。この指定が無いとタブを押すたびに `isLoading` が `true` へ戻ります。Step 3 の分岐はページ全体をスピナーへ替えるので、キーボードで選んでいたタブそのものが画面から外れます。フォーカスとはキーボードの入力を受け取っている要素のことです。タブが外れると矢印キーでの移動を続けられません。内部へ残った前の結果は前の絞り込み条件の一覧なので、新しいタブの一覧としては出しません。出してしまうと、たとえば「未対応」を選んだのに「進行中」のタスクを編集できてしまいます。
+
+前の結果を画面へ混ぜないため、query の下に `visibleTasks` も追加します。取得中は空配列にし、取得済みのときだけ `tasks` を使います。
+
+```typescript
+// filepath: src/app/my-task/page.tsx
+// 前の条件の一覧を新しいタブへ出さない
+const visibleTasks = useMemo(() => {
+  // 保持データは前の絞り込み条件の一覧なので、選んだタブの内容として出すと
+  // 別ステータスのタスクを操作できてしまう。応答が来るまでは一覧を出さない。
+  return isPlaceholderData ? [] : (tasks ?? []);
+}, [isPlaceholderData, tasks]);
+```
+
+`isPlaceholderData` が `true` のあいだは前の条件の結果なので、一覧そのものを空にします。カードを残すと別ステータスのタスクを編集できてしまうため、見た目は取得中へ統一します。`false` へ戻れば新しい条件の `tasks` がそのまま使われます。
 
 JSX の `<h1>` タグの**下に**タブ UI を追加します。
 
@@ -371,7 +385,7 @@ JSX の `<h1>` タグの**下に**タブ UI を追加します。
   </div>
 
   {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
-  <TabsContent value={activeTab} className="mt-0 flex flex-col gap-6">
+  <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6">
     {/* タスク一覧は Step 8 でここへ追加します */}
   </TabsContent>
 </Tabs>
@@ -506,7 +520,7 @@ const { data: tasks, isLoading } =
       enabled: !!currentUser,
       // タブや絞り込みを変えるたびに isLoading が true に戻ると、
       // ページ全体がスピナーに替わってタブのフォーカスが消える。
-      // 次の結果が届くまで前の一覧を出したままにする。
+      // 前の結果はローディング判定のためだけに保持し、別条件の一覧としては出さない。
       placeholderData: keepPreviousData,
     },
   );
@@ -756,11 +770,11 @@ import {
 } from '@/lib/date';
 ```
 
-Step 5 で置き換えた tasks の `useQuery` の**下に**以下を追加します。`useMemo` の中の処理も最後に書く依存配列 `[tasks]` も `tasks` を読むからです。Step 5 の `filterProject` と同じで `tasks` も宣言した行より上では使えません。tasks の取得より上に置くと `Block-scoped variable 'tasks' used before its declaration` という型エラーが出ます。`currentUser` や `projects` の取得のすぐ下もこの範囲に入ります。
+Step 5 で置き換えた tasks の `useQuery` の**下に**以下を追加します。`useMemo` の中の処理も最後に書く依存配列も `tasks` を読むからです。Step 5 の `filterProject` と同じで `tasks` も宣言した行より上では使えません。tasks の取得より上に置くと `Block-scoped variable 'tasks' used before its declaration` という型エラーが出ます。`currentUser` や `projects` の取得のすぐ下もこの範囲に入ります。
 
 この日のまとめに載せる完成コードでは同じ `groupedTasks` がハンドラーより後ろに置かれています。置いてよいのは tasks の `useQuery` より下でローディング判定の `if` より上の範囲です。`if` より下に置けないのは Step 3 で見た hooks のルールがあるためです。この範囲の中なら位置が違っても動きは変わりません。並びが違っても写し間違いではありません。
 
-`useMemo` で4グループに分類するロジックを追加します。比較に使う「今日」のキーも、この中で作ります。
+`useMemo` で4グループに分類するロジックを追加します。入力は `tasks` ではなく、前の条件の結果を外した `visibleTasks` にします。比較に使う「今日」のキーも、この中で作ります。
 
 ```typescript
 // filepath: src/app/my-task/page.tsx
@@ -772,7 +786,7 @@ const groupedTasks = useMemo(() => {
   const noDueDate: typeof tasks = [];
   const todayKey = localDateOnly(new Date());
 
-  for (const t of tasks ?? []) {
+  for (const t of visibleTasks) {
     if (!t.dueDate) {
       noDueDate.push(t);
       continue;
@@ -792,13 +806,13 @@ const groupedTasks = useMemo(() => {
 
 `localDateOnly(new Date())` はいまのブラウザの日付を `2026-04-17` のような文字列にそろえて返します。時刻を落として日付だけにするのがねらいです。`new Date()` のまま比べると同じ「今日」でも 9時00分 と 18時30分 は別物として扱われ、今日が期限のタスクは1件も一致しません。文字列にそろえてしまえば比較は普通の文字列の大小で足ります。`2026-04-16` は `2026-04-17` より小さい、という並びが日付の前後とそのまま一致するからです。
 
-`todayKey` は振り分けを計算するときの日付です。依存配列は `[tasks]` なので日付が変わっただけでは再計算されません。日をまたいで開いたままにした場合はページを再読み込みしてください。
+`todayKey` は振り分けを計算するときの日付です。依存配列は `[visibleTasks]` なので日付が変わっただけでは再計算されません。日をまたいで開いたままにした場合はページを再読み込みしてください。
 
 振り分けの順番には意味があります。先に `!t.dueDate` を見て期限なしを抜き、そのあとで期限ありのタスクだけを3つに分けます。こうすると以降の比較では `dueDate` が必ず存在するので値が無い場合を毎回確かめずに済みます。`continue` は「この1件はここまで次のタスクへ」という合図です。比較そのものは `dateOnlyFromValue()` で `YYYY-MM-DD` にそろえてから行うため時刻やタイムゾーンの違いに振り回されません。等しければ今日、小さければ期限切れ、それ以外が今後の予定になります。
 
 ```mermaid
 flowchart TB
-    T["tasks: 1本の配列"] --> Q1{"dueDate はあるか"}
+    T["visibleTasks: 1本の配列"] --> Q1{"dueDate はあるか"}
     Q1 -->|"無い"| N["noDueDate"]
     Q1 -->|"有る"| Q2{"todayKey と比べる"}
     Q2 -->|"同じ"| TD["today"]
@@ -812,10 +826,10 @@ flowchart TB
 // filepath: src/app/my-task/page.tsx
 // 同じ useMemo の続き
   return { overdue, today, upcoming, noDueDate };
-}, [tasks]);
+}, [visibleTasks]);
 ```
 
-`return` を `useMemo` の中に置いたので4つの配列は `tasks` が変わったときだけ作り直されます。その条件を決めているのが最後の依存配列 `[tasks]` です。ここを `[]` にするとまだ何も届いていない空の状態で結果が固定され、タスクが届いても画面は空のままになります。逆に `useMemo` を外すと描き直しのたびに全件の振り分けをやり直します。ここで省けるのはその計算です。`React.memo` を使っていない今の構成では描き直しの回数そのものは変わりません。
+`return` を `useMemo` の中に置いたので4つの配列は `visibleTasks` が変わったときだけ作り直されます。その条件を決めているのが最後の依存配列 `[visibleTasks]` です。ここを `[]` にするとまだ何も届いていない空の状態で結果が固定され、タスクが届いても画面は空のままになります。逆に `useMemo` を外すと描き直しのたびに全件の振り分けをやり直します。ここで省けるのはその計算です。`React.memo` を使っていない今の構成では描き直しの回数そのものは変わりません。
 
 **確認ポイント**:
 - ファイルを保存した
@@ -938,12 +952,12 @@ Step 4 で用意した `{/* タスク一覧は Step 8 でここへ追加しま�
 const { data: tasks, isLoading, isPlaceholderData } =
 ```
 
-`isPlaceholderData` は表示中の一覧が `placeholderData` で残した前回の結果かどうかを返します。`true` のあいだは新しい条件の通信が終わっていません。前のタブが0件なら前回の空配列がそのまま表示に残ります。`tasks.length === 0` だけで判断すると通信中なのに「条件に合うタスクはありません」と断言してしまいます。これを避けるため取得中は別の案内を出します。
+`isPlaceholderData` は取得中のデータが `placeholderData` で残した前回の結果かどうかを返します。`true` のあいだは新しい条件の通信が終わっていません。前の結果は別の絞り込み条件の一覧なので `visibleTasks` では外し、カードと編集ボタンを出しません。`isPlaceholderData` を先に見ると、通信中に前回の件数で「条件に合うタスクはありません」と断言するのを防げます。
 
 ```typescript
 {/* filepath: src/app/my-task/page.tsx */}
 {/* タスクが0件の場合のメッセージ表示 */}
-{tasks && tasks.length === 0 && (
+{(isPlaceholderData || (tasks && tasks.length === 0)) && (
   <div className="flex flex-col
     items-center justify-center py-12
     text-center text-muted-foreground">
@@ -956,11 +970,11 @@ const { data: tasks, isLoading, isPlaceholderData } =
 )}
 ```
 
-取得中は「タスクを取得しています…」が出ます。結果が届いて本当に0件のときだけ「条件に合うタスクはありません」へ切り替わります。
+取得中はカードを出さず「タスクを取得しています…」が出ます。結果が届いて本当に0件のときだけ「条件に合うタスクはありません」へ切り替わります。
 
 Step 4 に置いた `</TabsContent>` と `</Tabs>` は消さずに残します。4つのグループと0件の案内はどちらも `TabsContent` の中に入ります。
 
-> `TaskGroupSection` はタスク配列が空なら `null` を返すので空のグループは自動的に非表示になります。全グループが空の場合だけ「タスクはありません」メッセージが表示されます。
+> `TaskGroupSection` はタスク配列が空なら `null` を返すので空のグループは自動的に非表示になります。全グループが空の場合だけ0件の案内が表示されます。
 
 **確認ポイント**:
 - 初期データのままなら「期限切れ」グループにカードが1枚だけ並ぶ
@@ -1634,7 +1648,7 @@ export default function MyTasksPage() {
         enabled: !!currentUser,
         // タブや絞り込みを変えるたびに isLoading が true に戻ると、
         // ページ全体がスピナーに替わってタブのフォーカスが消える。
-        // 次の結果が届くまで前の一覧を出したままにする。
+        // 前の結果はローディング判定のためだけに保持し、別条件の一覧としては出さない。
         placeholderData: keepPreviousData,
       },
     );
@@ -1774,6 +1788,18 @@ export default function MyTasksPage() {
   };
 ```
 
+**前の条件の一覧の除外**:
+
+```typescript
+// filepath: src/app/my-task/page.tsx（同じファイルの続き）
+// 前の条件の一覧を新しいタブへ出さない
+  const visibleTasks = useMemo(() => {
+    // 保持データは前の絞り込み条件の一覧なので、選んだタブの内容として出すと
+    // 別ステータスのタスクを操作できてしまう。応答が来るまでは一覧を出さない。
+    return isPlaceholderData ? [] : (tasks ?? []);
+  }, [isPlaceholderData, tasks]);
+```
+
 **期限別の振り分け**:
 
 ```typescript
@@ -1786,7 +1812,7 @@ export default function MyTasksPage() {
     const noDueDate: typeof tasks = [];
     const todayKey = localDateOnly(new Date());
 
-    for (const t of tasks ?? []) {
+    for (const t of visibleTasks) {
       if (!t.dueDate) {
         noDueDate.push(t);
         continue;
@@ -1810,7 +1836,7 @@ export default function MyTasksPage() {
 // filepath: src/app/my-task/page.tsx（同じファイルの続き）
 // 振り分けの結果とローディング
     return { overdue, today, upcoming, noDueDate };
-  }, [tasks]);
+  }, [visibleTasks]);
 
   if (isCurrentUserLoading || isLoading) {
     return (
@@ -1886,7 +1912,7 @@ export default function MyTasksPage() {
             </div>
           </div>
           {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
-          <TabsContent value={activeTab} className="mt-0 flex flex-col gap-6">
+          <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6">
 ```
 
 **期限が近い2グループ**:
@@ -1948,7 +1974,7 @@ export default function MyTasksPage() {
 ```typescript
             {/* filepath: src/app/my-task/page.tsx（同じファイルの続き） */}
             {/* 1件も無いときの案内 */}
-            {tasks && tasks.length === 0 && (
+            {(isPlaceholderData || (tasks && tasks.length === 0)) && (
               <div className="flex flex-col
                 items-center justify-center py-12
                 text-center text-muted-foreground">
@@ -2158,7 +2184,7 @@ export default function MyTasksPage() {
         enabled: !!currentUser,
         // タブや絞り込みを変えるたびに isLoading が true に戻ると、
         // ページ全体がスピナーに替わってタブのフォーカスが消える。
-        // 次の結果が届くまで前の一覧を出したままにする。
+        // 前の結果はローディング判定のためだけに保持し、別条件の一覧としては出さない。
         placeholderData: keepPreviousData,
       },
     );
@@ -2263,14 +2289,20 @@ export default function MyTasksPage() {
     }
   };
 
-  const groupedTasks = useMemo(() => {
+  const visibleTasks = useMemo(() => {
+  // 保持データは前の絞り込み条件の一覧なので、選んだタブの内容として出すと
+  // 別ステータスのタスクを操作できてしまう。応答が来るまでは一覧を出さない。
+  return isPlaceholderData ? [] : (tasks ?? []);
+}, [isPlaceholderData, tasks]);
+
+const groupedTasks = useMemo(() => {
     const overdue: typeof tasks = [];
     const today: typeof tasks = [];
     const upcoming: typeof tasks = [];
     const noDueDate: typeof tasks = [];
     const todayKey = localDateOnly(new Date());
 
-    for (const t of tasks ?? []) {
+    for (const t of visibleTasks) {
       if (!t.dueDate) {
         noDueDate.push(t);
         continue;
@@ -2288,7 +2320,7 @@ export default function MyTasksPage() {
     }
 
     return { overdue, today, upcoming, noDueDate };
-  }, [tasks]);
+  }, [visibleTasks]);
 
   if (isCurrentUserLoading || isLoading) {
     return (
@@ -2346,7 +2378,7 @@ export default function MyTasksPage() {
             </div>
           </div>
           {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
-          <TabsContent value={activeTab} className="mt-0 flex flex-col gap-6">
+          <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6">
             <TaskGroupSection
               title="期限切れ"
               titleClassName="text-destructive"
@@ -2389,7 +2421,7 @@ export default function MyTasksPage() {
               canDeleteProject={canDeleteProject}
             />
 
-            {tasks && tasks.length === 0 && (
+            {(isPlaceholderData || (tasks && tasks.length === 0)) && (
               <div className="flex flex-col
                 items-center justify-center py-12
                 text-center text-muted-foreground">

@@ -153,7 +153,7 @@ export default function MyTasksPage() {
       retry: shouldRetryQuery,
       // タブや絞り込みを変えるたびに isLoading が true に戻ると、
       // ページ全体がスピナーに替わってタブのフォーカスが消える。
-      // 次の結果が届くまで前の一覧を出したままにする。
+      // 前の結果はローディング判定のためだけに保持し、別条件の一覧としては出さない。
       placeholderData: keepPreviousData,
     },
   );
@@ -274,6 +274,12 @@ export default function MyTasksPage() {
     return Promise.reject(new Error('更新対象のタスクがありません'));
   };
 
+  const visibleTasks = useMemo(() => {
+    // 保持データは前の絞り込み条件の一覧なので、選んだタブの内容として出すと
+    // 別ステータスのタスクを操作できてしまう。応答が来るまでは一覧を出さない。
+    return isPlaceholderData ? [] : (tasks ?? []);
+  }, [isPlaceholderData, tasks]);
+
   const groupedTasks = useMemo(() => {
     const overdue: typeof tasks = [];
     const today: typeof tasks = [];
@@ -281,7 +287,7 @@ export default function MyTasksPage() {
     const noDueDate: typeof tasks = [];
     const todayKey = localDateOnly(new Date());
 
-    for (const t of tasks ?? []) {
+    for (const t of visibleTasks) {
       if (!t.dueDate) {
         noDueDate.push(t);
       } else {
@@ -297,7 +303,7 @@ export default function MyTasksPage() {
     }
 
     return { overdue, today, upcoming, noDueDate };
-  }, [tasks]);
+  }, [visibleTasks]);
 
   const queryErrors = [
     isCurrentUserError ? currentUserQueryError : null,
@@ -417,7 +423,11 @@ export default function MyTasksPage() {
             </div>
 
             {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
-            <TabsContent value={activeTab} className="mt-0 flex flex-col gap-6">
+            <TabsContent
+              value={activeTab}
+              aria-busy={isPlaceholderData}
+              className="mt-0 flex flex-col gap-6"
+            >
               <TaskGroupSection
                 title="期限切れ"
                 titleClassName="text-destructive"
@@ -460,9 +470,9 @@ export default function MyTasksPage() {
                 canDeleteProject={canDeleteProject}
               />
 
-              {tasks && tasks.length === 0 && (
+              {(isPlaceholderData || (tasks && tasks.length === 0)) && (
                 <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-                  {/* 保持データの表示中は前回の0件が残るだけなので、0件と断定せず取得中であることを伝える */}
+                  {/* 保持データは前の条件の結果なので、0件の有無に関わらず新しい応答が来るまで取得中として扱う */}
                   <p>
                     {isPlaceholderData ? 'タスクを取得しています…' : '条件に合うタスクはありません'}
                   </p>
