@@ -12,9 +12,10 @@ on:
   pull_request_review_comment:
     types: [created, edited]
 
-# 同じ issue/PR での投稿・編集は直列化する。目印コメントの更新競合を避けるため
+# レビュー本体と各コメントは別々の公開文なので、対象単位で直列化する。
+# 同じ対象の編集だけ最新へ絞り、別対象の走査をキャンセルしないため。
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.issue.number || github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.issue.number || github.event.pull_request.number }}-${{ github.event_name }}-${{ github.event.comment.id || github.event.review.id || 'body' }}
   cancel-in-progress: true
 
 permissions:

@@ -86,8 +86,46 @@ test.describe('Accessibility: authenticated pages', () => {
     await page.keyboard.press('Tab');
     await expect(page.getByRole('tab', { name: 'すべて' })).toBeFocused();
 
+    let markTaskResponsePending!: () => void;
+    const taskResponsePending = new Promise<void>((resolve) => {
+      markTaskResponsePending = () => resolve();
+    });
+    let releaseTaskResponse!: () => void;
+    const taskResponseRelease = new Promise<void>((resolve) => {
+      releaseTaskResponse = () => resolve();
+    });
+    await page.route('**/api/trpc/task.getAll**', async (route) => {
+      markTaskResponsePending();
+      await taskResponseRelease;
+      await route.continue();
+    });
+
+    const todoTasksResponse = page.waitForResponse(
+      (response) => response.url().includes('task.getAll') && response.status() === 200,
+    );
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: '未対応' })).toBeFocused();
+
+    const todoTab = page.getByRole('tab', { name: '未対応' });
+    await expect(todoTab).toBeFocused();
+    await expect(todoTab).toHaveAttribute('aria-selected', 'true');
+
+    // Radix のタブは aria-controls で tabpanel を指す。実在しなければ axe の critical 違反になる
+    const panelId = await todoTab.getAttribute('aria-controls');
+    if (!panelId) {
+      throw new Error('選択中タブに aria-controls がありません');
+    }
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('id', panelId);
+
+    // 応答を保留したまま、読み込み中でもフォーカスが残り全面スピナーへ入れ替わらないことを確かめる
+    await taskResponsePending;
+    await expect(todoTab).toBeFocused();
+    await expect(page.locator('.animate-spin')).toHaveCount(0);
+
+    // 応答を解放し、新しい一覧の反映を待ってもフォーカスが body へ落ちないことを確かめる
+    releaseTaskResponse();
+    await todoTasksResponse;
+    await expect(page.getByRole('tabpanel')).toBeVisible();
+    await expect(todoTab).toBeFocused();
 
     const projectFilter = page.getByRole('combobox', { name: 'プロジェクトフィルター' });
     await expect(projectFilter).toBeVisible();

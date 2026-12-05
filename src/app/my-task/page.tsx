@@ -1,5 +1,6 @@
 'use client';
 
+import { keepPreviousData } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -15,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/component/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/component/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/component/ui/tabs';
 import type { TaskPriority } from '@/lib/constant/priority';
 import { hasPermission, isProjectMemberRole, type ProjectMemberRole } from '@/lib/constant/roles';
 import {
@@ -139,6 +140,7 @@ export default function MyTasksPage() {
     isLoading,
     isError: isTasksError,
     error: tasksQueryError,
+    isPlaceholderData,
     refetch: refetchTasks,
   } = api.task.getAll.useQuery(
     {
@@ -146,7 +148,14 @@ export default function MyTasksPage() {
       status: activeTab === 'all' ? undefined : activeTab,
       projectId: filterProject === 'all' ? undefined : filterProject,
     },
-    { enabled: !!currentUser, retry: shouldRetryQuery },
+    {
+      enabled: !!currentUser,
+      retry: shouldRetryQuery,
+      // タブや絞り込みを変えるたびに isLoading が true に戻ると、
+      // ページ全体がスピナーに替わってタブのフォーカスが消える。
+      // 次の結果が届くまで前の一覧を出したままにする。
+      placeholderData: keepPreviousData,
+    },
   );
 
   // プロジェクトごとのログインユーザー自身のロールを引けるようにする
@@ -374,87 +383,93 @@ export default function MyTasksPage() {
           ) : null}
           <h1 className="text-3xl font-bold tracking-tight">マイタスク</h1>
 
-          <div className="flex flex-col sm:flex-row gap-4 items-center">
-            <Tabs
-              value={activeTab}
-              onValueChange={(v) => {
-                if (v === 'all' || isTaskStatus(v)) setActiveTab(v);
-              }}
-              className="w-full sm:w-auto"
-            >
-              <TabsList aria-label="ステータスフィルター">
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => {
+              if (v === 'all' || isTaskStatus(v)) setActiveTab(v);
+            }}
+            className="flex flex-col gap-6"
+          >
+            <div className="flex flex-col sm:flex-row gap-4 items-center">
+              <TabsList aria-label="ステータスフィルター" className="w-full sm:w-auto">
                 {STATUS_TABS.map((tab) => (
                   <TabsTrigger key={tab.label} value={tab.value}>
                     {tab.label}
                   </TabsTrigger>
                 ))}
               </TabsList>
-            </Tabs>
 
-            <div className="ml-auto w-full sm:w-[200px]">
-              <Select value={filterProject} onValueChange={setFilterProject}>
-                <SelectTrigger id="project-filter" aria-label="プロジェクトフィルター">
-                  <SelectValue placeholder="すべてのプロジェクト" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">すべてのプロジェクト</SelectItem>
-                  {projects?.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="ml-auto w-full sm:w-[200px]">
+                <Select value={filterProject} onValueChange={setFilterProject}>
+                  <SelectTrigger id="project-filter" aria-label="プロジェクトフィルター">
+                    <SelectValue placeholder="すべてのプロジェクト" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">すべてのプロジェクト</SelectItem>
+                    {projects?.map((project) => (
+                      <SelectItem key={project.id} value={project.id}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </div>
 
-          <TaskGroupSection
-            title="期限切れ"
-            titleClassName="text-destructive"
-            tasks={groupedTasks.overdue ?? []}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onTimeLogSuccess={handleTimeLogSuccess}
-            canEditProject={canEditProject}
-            canDeleteProject={canDeleteProject}
-          />
+            {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
+            <TabsContent value={activeTab} className="mt-0 flex flex-col gap-6">
+              <TaskGroupSection
+                title="期限切れ"
+                titleClassName="text-destructive"
+                tasks={groupedTasks.overdue ?? []}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onTimeLogSuccess={handleTimeLogSuccess}
+                canEditProject={canEditProject}
+                canDeleteProject={canDeleteProject}
+              />
 
-          <TaskGroupSection
-            title="今日が期限"
-            titleClassName="text-orange-500"
-            tasks={groupedTasks.today ?? []}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onTimeLogSuccess={handleTimeLogSuccess}
-            canEditProject={canEditProject}
-            canDeleteProject={canDeleteProject}
-          />
+              <TaskGroupSection
+                title="今日が期限"
+                titleClassName="text-orange-500"
+                tasks={groupedTasks.today ?? []}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onTimeLogSuccess={handleTimeLogSuccess}
+                canEditProject={canEditProject}
+                canDeleteProject={canDeleteProject}
+              />
 
-          <TaskGroupSection
-            title="今後の予定"
-            tasks={groupedTasks.upcoming ?? []}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onTimeLogSuccess={handleTimeLogSuccess}
-            canEditProject={canEditProject}
-            canDeleteProject={canDeleteProject}
-          />
+              <TaskGroupSection
+                title="今後の予定"
+                tasks={groupedTasks.upcoming ?? []}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onTimeLogSuccess={handleTimeLogSuccess}
+                canEditProject={canEditProject}
+                canDeleteProject={canDeleteProject}
+              />
 
-          <TaskGroupSection
-            title="期限なし"
-            tasks={groupedTasks.noDueDate ?? []}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onTimeLogSuccess={handleTimeLogSuccess}
-            canEditProject={canEditProject}
-            canDeleteProject={canDeleteProject}
-          />
+              <TaskGroupSection
+                title="期限なし"
+                tasks={groupedTasks.noDueDate ?? []}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onTimeLogSuccess={handleTimeLogSuccess}
+                canEditProject={canEditProject}
+                canDeleteProject={canDeleteProject}
+              />
 
-          {tasks && tasks.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-              <p>条件に合うタスクはありません</p>
-            </div>
-          )}
+              {tasks && tasks.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+                  {/* 保持データの表示中は前回の0件が残るだけなので、0件と断定せず取得中であることを伝える */}
+                  <p>
+                    {isPlaceholderData ? 'タスクを取得しています…' : '条件に合うタスクはありません'}
+                  </p>
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
 
           <TaskDialog
             open={dialogOpen}

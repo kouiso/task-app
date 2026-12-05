@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { keepPreviousData } from '@tanstack/react-query';
+import '@testing-library/jest-dom/vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -58,6 +60,7 @@ vi.mock('@/component/ui/tabs', () => ({
   Tabs: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TabsList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TabsTrigger: ({ children }: { children: ReactNode }) => <button type="button">{children}</button>,
+  TabsContent: ({ children }: { children: ReactNode }) => <div role="tabpanel">{children}</div>,
 }));
 vi.mock('@/trpc/react', () => ({
   api: {
@@ -113,6 +116,40 @@ beforeEach(() => {
   mocks.tasks.mockReturnValue(queryResult(undefined, [task]));
   mocks.push.mockReset();
   mocks.updateOptions = null;
+});
+
+describe('マイタスクのタブ', () => {
+  it('タスク一覧を選択中タブの tabpanel として出す', () => {
+    render(<MyTasksPage />);
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toContainElement(screen.getByText('前回取得したタスク'));
+  });
+
+  it('タブ切り替え中は前回のクエリ結果を保持する', () => {
+    render(<MyTasksPage />);
+
+    expect(mocks.tasks).toHaveBeenCalledWith(
+      expect.objectContaining({ assigneeId: user.id }),
+      expect.objectContaining({ placeholderData: keepPreviousData }),
+    );
+  });
+
+  it('保持データが0件でも取得中は0件と断定しない', () => {
+    mocks.tasks.mockReturnValue({ ...queryResult(undefined, []), isPlaceholderData: true });
+    render(<MyTasksPage />);
+
+    expect(screen.queryByText('条件に合うタスクはありません')).not.toBeInTheDocument();
+    expect(screen.getByText('タスクを取得しています…')).toBeInTheDocument();
+  });
+
+  it('取得済みの結果が0件なら0件と表示する', () => {
+    mocks.tasks.mockReturnValue({ ...queryResult(undefined, []), isPlaceholderData: false });
+    render(<MyTasksPage />);
+
+    expect(screen.getByText('条件に合うタスクはありません')).toBeInTheDocument();
+    expect(screen.queryByText('タスクを取得しています…')).not.toBeInTheDocument();
+  });
 });
 
 describe('マイタスクの取得エラー', () => {
