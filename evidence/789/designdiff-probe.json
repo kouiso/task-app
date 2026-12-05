@@ -1,0 +1,238 @@
+{
+  "before(main の src/app/my-task/page.tsx)": {
+    "initial": {
+      "active": "BODY",
+      "ariaControls": "radix-_r_b_-content-all",
+      "controlsExists": false,
+      "tabpanels": [],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": ["デザインモックアップ作成"]
+    },
+    "axeInitial": [
+      {
+        "id": "aria-valid-attr-value",
+        "impact": "critical",
+        "nodes": 1,
+        "targets": ["#radix-_r_b_-trigger-all"]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 9,
+        "targets": [
+          "a[href$=\"dashboard\"]",
+          "a[href$=\"task\"]:nth-child(2)",
+          "a[href$=\"project\"]",
+          "a[href$=\"report\"]",
+          "a[href$=\"search\"]",
+          "a[href$=\"user\"]",
+          "h2",
+          ".bg-destructive",
+          ".gap-1.text-destructive.text-xs > span"
+        ],
+        "detail": "Element has insufficient color contrast of 4.39 (foreground color: #70737a, background color: #f5f6f9, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+      }
+    ],
+    "doneLoaded": {
+      "active": "BODY",
+      "ariaControls": "radix-_r_q_-content-DONE",
+      "controlsExists": false,
+      "tabpanels": [],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": true,
+      "taskTitles": []
+    },
+    "pendingFromEmpty": {
+      "active": "BODY",
+      "ariaControls": null,
+      "controlsExists": false,
+      "tabpanels": [],
+      "spinner": 1,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": []
+    },
+    "afterResponse": {
+      "active": "BODY",
+      "ariaControls": "radix-_r_16_-content-IN_PROGRESS",
+      "controlsExists": false,
+      "tabpanels": [],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": ["デザインモックアップ作成"]
+    },
+    "pendingFromList": {
+      "active": "BODY",
+      "ariaControls": null,
+      "controlsExists": false,
+      "tabpanels": [],
+      "spinner": 1,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": []
+    },
+    "tabFocus": {
+      "active": "tab:進行中",
+      "ariaControls": "radix-_r_1l_-content-IN_PROGRESS",
+      "controlsExists": false,
+      "tabpanels": [],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": ["デザインモックアップ作成"]
+    },
+    "afterTabKey": {
+      "tag": "BUTTON",
+      "role": "combobox",
+      "text": "すべてのプロジェクト",
+      "cls": "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border"
+    },
+    "afterTab2": {
+      "tag": "BUTTON",
+      "role": null,
+      "id": "",
+      "outline": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255"
+    },
+    "axeAfter": [
+      {
+        "id": "aria-valid-attr-value",
+        "impact": "critical",
+        "nodes": 1,
+        "targets": ["#radix-_r_1l_-trigger-IN_PROGRESS"]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 9,
+        "targets": [
+          "a[href$=\"dashboard\"]",
+          "a[href$=\"task\"]:nth-child(2)",
+          "a[href$=\"project\"]",
+          "a[href$=\"report\"]",
+          "a[href$=\"search\"]",
+          "a[href$=\"user\"]",
+          "h2",
+          ".bg-destructive",
+          ".gap-1.text-destructive.text-xs > span"
+        ],
+        "detail": "Element has insufficient color contrast of 4.39 (foreground color: #70737a, background color: #f5f6f9, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+      }
+    ]
+  },
+  "after(head 08050cde)": {
+    "initial": {
+      "active": "BODY",
+      "ariaControls": "radix-_r_b_-content-all",
+      "controlsExists": true,
+      "tabpanels": ["radix-_r_b_-content-all"],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": ["デザインモックアップ作成"]
+    },
+    "axeInitial": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 9,
+        "targets": [
+          "a[href$=\"dashboard\"]",
+          "a[href$=\"task\"]:nth-child(2)",
+          "a[href$=\"project\"]",
+          "a[href$=\"report\"]",
+          "a[href$=\"search\"]",
+          "a[href$=\"user\"]",
+          "h2",
+          ".bg-destructive",
+          ".gap-1.text-destructive.text-xs > span"
+        ],
+        "detail": "Element has insufficient color contrast of 4.39 (foreground color: #70737a, background color: #f5f6f9, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+      }
+    ],
+    "doneLoaded": {
+      "active": "tab:完了",
+      "ariaControls": "radix-_r_b_-content-DONE",
+      "controlsExists": true,
+      "tabpanels": ["radix-_r_b_-content-DONE"],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": true,
+      "taskTitles": []
+    },
+    "pendingFromEmpty": {
+      "active": "tab:進行中",
+      "ariaControls": "radix-_r_b_-content-IN_PROGRESS",
+      "controlsExists": true,
+      "tabpanels": ["radix-_r_b_-content-IN_PROGRESS"],
+      "spinner": 0,
+      "loadingMsg": true,
+      "emptyMsg": false,
+      "taskTitles": []
+    },
+    "afterResponse": {
+      "active": "tab:進行中",
+      "ariaControls": "radix-_r_b_-content-IN_PROGRESS",
+      "controlsExists": true,
+      "tabpanels": ["radix-_r_b_-content-IN_PROGRESS"],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": ["デザインモックアップ作成"]
+    },
+    "pendingFromList": {
+      "active": "tab:未対応",
+      "ariaControls": "radix-_r_b_-content-TODO",
+      "controlsExists": true,
+      "tabpanels": ["radix-_r_b_-content-TODO"],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": ["デザインモックアップ作成"]
+    },
+    "tabFocus": {
+      "active": "tab:進行中",
+      "ariaControls": "radix-_r_b_-content-IN_PROGRESS",
+      "controlsExists": true,
+      "tabpanels": ["radix-_r_b_-content-IN_PROGRESS"],
+      "spinner": 0,
+      "loadingMsg": false,
+      "emptyMsg": false,
+      "taskTitles": ["デザインモックアップ作成"]
+    },
+    "afterTabKey": {
+      "tag": "BUTTON",
+      "role": "combobox",
+      "text": "すべてのプロジェクト",
+      "cls": "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border"
+    },
+    "afterTab2": {
+      "tag": "DIV",
+      "role": "tabpanel",
+      "id": "radix-_r_b_-content-IN_PROGRESS",
+      "outline": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(255, 255"
+    },
+    "axeAfter": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 9,
+        "targets": [
+          "a[href$=\"dashboard\"]",
+          "a[href$=\"task\"]:nth-child(2)",
+          "a[href$=\"project\"]",
+          "a[href$=\"report\"]",
+          "a[href$=\"search\"]",
+          "a[href$=\"user\"]",
+          "h2",
+          ".bg-destructive",
+          ".gap-1.text-destructive.text-xs > span"
+        ],
+        "detail": "Element has insufficient color contrast of 4.39 (foreground color: #70737a, background color: #f5f6f9, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+      }
+    ]
+  }
+}
