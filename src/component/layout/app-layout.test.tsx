@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -62,6 +63,9 @@ vi.mock('@/component/ui/dropdown-menu', () => ({
 vi.mock('@/component/ui/sheet', () => ({
   Sheet: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SheetContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SheetTitle: ({ children, className }: { children: ReactNode; className?: string }) => (
+    <h2 className={className}>{children}</h2>
+  ),
   SheetTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock('@/trpc/react', () => ({
@@ -89,6 +93,20 @@ beforeEach(() => {
   mocks.push.mockReset();
   mocks.refresh.mockReset();
   mocks.mutate.mockImplementation(() => mocks.logoutOptions?.onSuccess?.());
+});
+
+describe('モバイルナビゲーション', () => {
+  it('Sheet に読み上げ用の題名を持たせる', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AppLayout>
+          <div>private screen</div>
+        </AppLayout>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'ナビゲーションメニュー' })).toHaveClass('sr-only');
+  });
 });
 
 describe('ログアウト時のクエリ破棄', () => {
@@ -130,7 +148,9 @@ describe('ログアウト時のクエリ破棄', () => {
       </QueryClientProvider>,
     );
     const logoutButtons = screen.getAllByRole('button', { name: 'ログアウト' });
-    fireEvent.click(logoutButtons[logoutButtons.length - 1]);
+    const logoutButton = logoutButtons[logoutButtons.length - 1];
+    if (!logoutButton) throw new Error('ログアウトボタンが見つかりません');
+    fireEvent.click(logoutButton);
 
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/login'));
     expect(order).toEqual(['cancel', 'clear', 'push']);

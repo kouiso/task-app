@@ -36,7 +36,7 @@ import {
   DropdownMenuTrigger,
 } from '@/component/ui/dropdown-menu';
 import { PageLoadingSpinner } from '@/component/ui/loading-spinner';
-import { Sheet, SheetContent, SheetTrigger } from '@/component/ui/sheet';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/component/ui/sheet';
 import { UserRoleBadge } from '@/component/ui/user-badges';
 import { USER_ROLE } from '@/lib/constant/roles';
 import { cn } from '@/lib/utils';
@@ -188,6 +188,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="flex flex-col bg-sidebar border-sidebar-border">
+                <SheetTitle className="sr-only">ナビゲーションメニュー</SheetTitle>
                 <nav className="grid gap-2 text-lg font-medium">
                   <Link
                     href="#"

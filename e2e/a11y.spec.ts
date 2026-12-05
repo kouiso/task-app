@@ -74,6 +74,23 @@ test.describe('Accessibility: authenticated pages', () => {
     });
   }
 
+  test('mobile navigation sheet has an accessible title without Radix warnings', async ({
+    page,
+  }) => {
+    const dialogTitleWarnings: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' && message.text().includes('DialogTitle')) {
+        dialogTitleWarnings.push(message.text());
+      }
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/my-task');
+
+    await page.getByRole('button', { name: 'ナビゲーションメニューを切り替え' }).click();
+    await expect(page.getByRole('dialog', { name: 'ナビゲーションメニュー' })).toBeVisible();
+    expect(dialogTitleWarnings).toEqual([]);
+  });
+
   test('my task filters are keyboard accessible with proper aria labels', async ({ page }) => {
     await page.goto('/my-task');
     await expect(page.getByRole('heading', { name: 'マイタスク' })).toBeVisible();
