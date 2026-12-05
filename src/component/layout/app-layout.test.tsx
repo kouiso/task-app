@@ -63,6 +63,9 @@ vi.mock('@/component/ui/dropdown-menu', () => ({
 vi.mock('@/component/ui/sheet', () => ({
   Sheet: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   SheetContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SheetDescription: ({ children, className }: { children: ReactNode; className?: string }) => (
+    <p className={className}>{children}</p>
+  ),
   SheetTitle: ({ children, className }: { children: ReactNode; className?: string }) => (
     <h2 className={className}>{children}</h2>
   ),
@@ -106,6 +109,7 @@ describe('モバイルナビゲーション', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'ナビゲーションメニュー' })).toHaveClass('sr-only');
+    expect(screen.getByText('アプリ内の画面へ移動するメニューです')).toHaveClass('sr-only');
   });
 });
 

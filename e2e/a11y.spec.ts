@@ -79,7 +79,10 @@ test.describe('Accessibility: authenticated pages', () => {
   }) => {
     const dialogTitleWarnings: string[] = [];
     page.on('console', (message) => {
-      if (message.type() === 'error' && message.text().includes('DialogTitle')) {
+      if (
+        (message.type() === 'error' || message.type() === 'warning') &&
+        (message.text().includes('DialogTitle') || message.text().includes('aria-describedby'))
+      ) {
         dialogTitleWarnings.push(message.text());
       }
     });
