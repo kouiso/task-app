@@ -94,6 +94,8 @@ test.describe('Accessibility: authenticated pages', () => {
     const taskResponseRelease = new Promise<void>((resolve) => {
       releaseTaskResponse = () => resolve();
     });
+    await expect(page.getByRole('button', { name: 'タスクを編集' }).first()).toBeVisible();
+
     await page.route('**/api/trpc/task.getAll**', async (route) => {
       markTaskResponsePending();
       await taskResponseRelease;
@@ -120,6 +122,9 @@ test.describe('Accessibility: authenticated pages', () => {
     await taskResponsePending;
     await expect(todoTab).toBeFocused();
     await expect(page.locator('.animate-spin')).toHaveCount(0);
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByText('タスクを取得しています…')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'タスクを編集' })).toHaveCount(0);
 
     // 応答を解放し、新しい一覧の反映を待ってもフォーカスが body へ落ちないことを確かめる
     releaseTaskResponse();

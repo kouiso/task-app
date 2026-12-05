@@ -2536,7 +2536,7 @@ export default function MyTasksPage() {
       retry: shouldRetryQuery,
       // タブや絞り込みを変えるたびに isLoading が true に戻ると、
       // ページ全体がスピナーに替わってタブのフォーカスが消える。
-      // 次の結果が届くまで前の一覧を出したままにする。
+      // 前の結果はローディング判定のためだけに保持し、別条件の一覧としては出さない。
       placeholderData: keepPreviousData,
     },
   );
