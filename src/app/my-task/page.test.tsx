@@ -60,7 +60,11 @@ vi.mock('@/component/ui/tabs', () => ({
   Tabs: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TabsList: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TabsTrigger: ({ children }: { children: ReactNode }) => <button type="button">{children}</button>,
-  TabsContent: ({ children }: { children: ReactNode }) => <div role="tabpanel">{children}</div>,
+  TabsContent: ({ children, className }: { children: ReactNode; className?: string }) => (
+    <div role="tabpanel" className={className}>
+      {children}
+    </div>
+  ),
 }));
 vi.mock('@/trpc/react', () => ({
   api: {
@@ -124,6 +128,12 @@ describe('マイタスクのタブ', () => {
 
     const panel = screen.getByRole('tabpanel');
     expect(panel).toContainElement(screen.getByText('前回取得したタスク'));
+  });
+
+  it('tabpanel に余白を持たせてフォーカスの枠が見出しへ接しないようにする', () => {
+    render(<MyTasksPage />);
+
+    expect(screen.getByRole('tabpanel')).toHaveClass('p-2');
   });
 
   it('タブ切り替え中は前回のクエリ結果を保持する', () => {

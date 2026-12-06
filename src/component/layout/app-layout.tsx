@@ -135,7 +135,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                       'flex items-center gap-3 rounded-lg px-3 py-2 transition-all',
                       pathname === item.path
                         ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                        : 'text-sidebar-foreground/60 ' +
+                        : 'text-sidebar-foreground/70 ' +
                             'hover:text-sidebar-foreground ' +
                             'hover:bg-sidebar-accent',
                     )}
@@ -204,7 +204,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                         'mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2',
                         pathname === item.path
                           ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                          : 'text-sidebar-foreground/60 ' +
+                          : 'text-sidebar-foreground/70 ' +
                               'hover:text-sidebar-foreground ' +
                               'hover:bg-sidebar-accent',
                       )}

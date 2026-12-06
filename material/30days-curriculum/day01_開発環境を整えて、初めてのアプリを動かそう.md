@@ -754,7 +754,7 @@ Day 01 は丸ごと入れ替えたほうが理解しやすいです。
     --accent: 191 82% 95%;
     --accent-foreground: 193 73% 24%;
 
-    --destructive: 354 70% 54%;
+    --destructive: 354 70% 48%;
     --destructive-foreground: 0 0% 100%;
 
     --success: 158 64% 41%;

@@ -13,10 +13,11 @@ const AUTHENTICATED_PAGES = [
   { name: 'my tasks', path: '/my-task' },
 ] as const;
 
+const axeScan = (page: Page) =>
+  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+
 const expectNoCriticalAxeViolations = async (page: Page) => {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
+  const results = await axeScan(page);
 
   const criticalViolations = results.violations.filter(
     (violation) => violation.impact === 'critical',
@@ -27,6 +28,21 @@ const expectNoCriticalAxeViolations = async (page: Page) => {
     .map((v) => `${v.id}: ${v.description} (${v.nodes.length} node(s))`)
     .join('\n');
   expect(criticalViolations, `Critical axe violations found:\n${summary}`).toEqual([]);
+};
+
+const expectNoSeriousColorContrastViolations = async (page: Page) => {
+  const results = await axeScan(page);
+  const violations = results.violations.filter(
+    (violation) =>
+      violation.id === 'color-contrast' &&
+      (violation.impact === 'serious' || violation.impact === 'critical'),
+  );
+  const summary = violations
+    .flatMap((violation) =>
+      violation.nodes.map((node) => `${node.target.join(' ')}: ${node.failureSummary}`),
+    )
+    .join('\n');
+  expect(violations, `Color contrast violations found:\n${summary}`).toEqual([]);
 };
 
 const loginAsAdmin = async (page: Page) => {
@@ -73,6 +89,23 @@ test.describe('Accessibility: authenticated pages', () => {
       await expectNoCriticalAxeViolations(page);
     });
   }
+
+  test('my tasks have no serious color-contrast violations', async ({ page }) => {
+    await page.goto('/my-task');
+    await page.waitForLoadState('networkidle', { timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'マイタスク' })).toBeVisible();
+
+    await expectNoSeriousColorContrastViolations(page);
+  });
+
+  test('my task tabpanel keeps content inside the focus ring', async ({ page }) => {
+    await page.goto('/my-task');
+    await expect(page.getByRole('heading', { name: 'マイタスク' })).toBeVisible();
+
+    const panel = page.getByRole('tabpanel');
+    await expect(panel).toHaveCSS('padding-top', '8px');
+    await expect(panel).toHaveCSS('padding-left', '8px');
+  });
 
   test('my task filters are keyboard accessible with proper aria labels', async ({ page }) => {
     await page.goto('/my-task');
