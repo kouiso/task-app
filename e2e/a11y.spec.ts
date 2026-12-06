@@ -90,6 +90,26 @@ test.describe('Accessibility: authenticated pages', () => {
     });
   }
 
+  test('mobile navigation sheet has an accessible title without Radix warnings', async ({
+    page,
+  }) => {
+    const dialogTitleWarnings: string[] = [];
+    page.on('console', (message) => {
+      if (
+        (message.type() === 'error' || message.type() === 'warning') &&
+        (message.text().includes('DialogTitle') || message.text().includes('aria-describedby'))
+      ) {
+        dialogTitleWarnings.push(message.text());
+      }
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/my-task');
+
+    await page.getByRole('button', { name: 'ナビゲーションメニューを切り替え' }).click();
+    await expect(page.getByRole('dialog', { name: 'ナビゲーションメニュー' })).toBeVisible();
+    expect(dialogTitleWarnings).toEqual([]);
+  });
+
   test('my tasks have no serious color-contrast violations', async ({ page }) => {
     await page.goto('/my-task');
     await page.waitForLoadState('networkidle', { timeout: 15000 });
