@@ -385,7 +385,7 @@ JSX の `<h1>` タグの**下に**タブ UI を追加します。
   </div>
 
   {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
-  <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6">
+  <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6 p-2">
     {/* タスク一覧は Step 8 でここへ追加します */}
   </TabsContent>
 </Tabs>
@@ -1912,7 +1912,7 @@ export default function MyTasksPage() {
             </div>
           </div>
           {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
-          <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6">
+          <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6 p-2">
 ```
 
 **期限が近い2グループ**:
@@ -2378,7 +2378,7 @@ const groupedTasks = useMemo(() => {
             </div>
           </div>
           {/* タブは aria-controls で tabpanel を指すので、選んでいるタブの一覧を TabsContent で包む */}
-          <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6">
+          <TabsContent value={activeTab} aria-busy={isPlaceholderData} className="mt-0 flex flex-col gap-6 p-2">
             <TaskGroupSection
               title="期限切れ"
               titleClassName="text-destructive"

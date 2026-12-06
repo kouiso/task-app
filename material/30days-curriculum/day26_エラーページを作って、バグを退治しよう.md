@@ -2809,7 +2809,7 @@ export default function MyTasksPage() {
             <TabsContent
               value={activeTab}
               aria-busy={isPlaceholderData}
-              className="mt-0 flex flex-col gap-6"
+              className="mt-0 flex flex-col gap-6 p-2"
             >
               <TaskGroupSection
                 title="期限切れ"
