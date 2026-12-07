@@ -311,6 +311,14 @@ def _run_logged(
     return result
 
 
+def _inline_measurement_is_usable(report: object) -> bool:
+    """ブラウザの途中落ちで欠けた計測を、表変換の根拠に使わない。"""
+    if not isinstance(report, dict):
+        return False
+    dom = report.get("dom_audit")
+    return isinstance(dom, dict) and dom.get("ready_state") == "complete"
+
+
 def _hash_tree_stably(root: Path) -> dict:
     """実行時に解決した npm パッケージ群の名前・リンク先・実バイトを固定する。"""
     if not root.is_dir():
@@ -2059,13 +2067,24 @@ def build_one(path: Path, browser: str | None, env: dict[str, str],
     try:
         # 変換後は同じHTMLを再計測し、古い表の寸法を最終PDFへ流用しない。
         for attempt in range(len(table_structure) + 1):
-            _unlink_recording(measurement_file, problems, path.name)
-            _run_logged(
-                measure_command, label="inline measurement", slug=slug,
-                capture_output=True, text=True, cwd=WORK_DIR,
-                env=audit_env, timeout=BUILD_TIMEOUT,
-            )
-            measured = json.loads(measurement_file.read_text(encoding="utf-8"))
+            measured = None
+            # Chromium/Vivliostyle の起動直後だけ frame が外れることがある。1冊だけを
+            # やり直せば足りるのに全36冊を最初から組み直すと、週次検査の上限時間を使い切る。
+            for _measurement_attempt in range(3):
+                _unlink_recording(measurement_file, problems, path.name)
+                _run_logged(
+                    measure_command, label="inline measurement", slug=slug,
+                    capture_output=True, text=True, cwd=WORK_DIR,
+                    env=audit_env, timeout=BUILD_TIMEOUT,
+                )
+                try:
+                    measured = json.loads(measurement_file.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    measured = None
+                if _inline_measurement_is_usable(measured):
+                    break
+            if not _inline_measurement_is_usable(measured):
+                raise ValueError("組版済みの計測を安定して取得できません")
             remaining_orders = [t["source_order"] for t in table_structure if t["layout"] == "table"]
             to_stack = measured_tables_to_stack(inline_manifest, measured, remaining_orders)
             if to_stack:

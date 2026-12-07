@@ -126,6 +126,23 @@ class TableBuildTest(unittest.TestCase):
         structure = json.loads(next(self.work.glob('*.table-structure.json')).read_text())
         self.assertEqual(structure['tables'][0]['reason'], 'measured_prose_width_below_10em')
 
+    def test_incomplete_measurement_is_retried_within_same_book(self):
+        original_report = self.report
+        calls = 0
+
+        def flaky_report(manifest):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return {'result': 'hook_fail', 'error': 'Navigating frame was detached'}
+            return original_report(manifest)
+
+        self.report = flaky_report
+        self.assertEqual(self.build(), [])
+        # 最初の計測だけ組み直し、表変換後の再計測と最終組版はそのまま進む
+        self.assertEqual(len(self.rendered), 4)
+        self.assertEqual(self.rendered[-2][0]['entries'][0]['context'], 'flow')
+
     def test_plain_identifier_uses_existing_measured_stack_and_audit_path(self):
         self.html = self.html.replace('<code>task.id</code>', 'DeleteConfirmDialog')
         self.assertEqual(self.build(), [])
