@@ -123,6 +123,7 @@ zip-export:
 		-x ".git/*" \
 		-x ".github/*" \
 		-x ".claude/*" \
+		-x ".agents/*" \
 		-x "AGENTS.md" \
 		-x ".gemini/*" \
 		-x ".devcontainer/*" \
@@ -137,6 +138,7 @@ zip-export:
 		-x "lint-staged.config.js" \
 		-x "material/*" \
 		-x "prompt/*" \
+		-x "spec/*" \
 		-x "playwright-report/*" \
 		-x "test-results/*" \
 		-x "Makefile" \

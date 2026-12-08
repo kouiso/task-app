@@ -76,8 +76,8 @@ is_exempt() {
   # (SKILL.md が FORMS.md などを名前で参照し、LICENSE も上流の名前で残す必要があるので改名しない)。
   # AGENTS.md の例外の書き方と同じく、名前をここへ固定で書かず lock を正本にする
   case "$path" in
-    .claude/skills/*/*)
-      local skill="${path#.claude/skills/}"
+    .agents/skills/*/*)
+      local skill="${path#.agents/skills/}"
       skill="${skill%%/*}"
       if [ -n "$LOCKED_SKILLS" ] && printf '%s\n' "$LOCKED_SKILLS" | grep -qxF -- "$skill"; then
         return 0

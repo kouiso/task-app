@@ -1,1 +1,0 @@
-../../prompt/instructions/curriculum-quality-gate.instructions.md

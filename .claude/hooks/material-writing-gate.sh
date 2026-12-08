@@ -104,7 +104,7 @@ MARKER_DIR="${TMPDIR:-/tmp}/task-app-material-writing-loaded-$(id -u)"
 
 REASON='教材ファイルへの書き込みを止めました。
 
-このセッションはまだ .claude/skills/material-writing を読み込んでいません。
+このセッションはまだ .agents/skills/material-writing を読み込んでいません。
 外部レビューで指摘された「AIっぽい・翻訳文みたい」は、書いたあとに直すのでは
 戻らないため、書く前に文体スペックを通す必要があります。
 

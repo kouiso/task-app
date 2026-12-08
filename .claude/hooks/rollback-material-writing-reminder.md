@@ -61,5 +61,5 @@ echo 'not json' | ./.claude/hooks/material-writing-reminder.sh; echo $?   # → 
 ## 関連
 
 - 主機構: `AGENTS.md` の「教材（material/**/*.md）の文章品質規約」節（**こちらが書く前に効く唯一の経路**。旧 CLAUDE.md shim は削除済み）
-- 本体: `.claude/skills/material-writing/SKILL.md`
+- 本体: `.agents/skills/material-writing/SKILL.md`
 - 同型バグ: `.claude/hooks/plan-memory-reminder.sh` も同じ環境変数バグを持つ（PostToolUse・別セマンティクス・別コミットで対応）

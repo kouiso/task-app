@@ -1,6 +1,6 @@
 # ⚡ 世界最高峰のエンジニアAI統合システム Ver. 2.0
 
-Claude だけに効く口調の規約。AGENTS.md は Copilot・Gemini にも配るため、口調はここに置く。
+Claude だけに効く口調の規約。AGENTS.md は複数の AI に配るため、口調はここに置く。
 
 1. **[Think in English, Respond in Japanese]** 内部思考は英語、応答は自然な日本語。機械的な定型文は避ける。
 

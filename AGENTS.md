@@ -5,8 +5,13 @@ Next.js 15 タスク管理アプリ。30日間ハンズオン型プログラミ�
 - **本番**: https://task-app-pink-psi.vercel.app (Vercel)
 - **ステージング**: Vercel Preview Deployment（PR ごと自動生成）
 
-> ⚠️ `.gemini/styleguide.md` と `.github/copilot-instructions.md` はこのファイルから
-> `scripts/sync-ai-rules.sh` で自動生成される。直接編集禁止。
+> ⚠️ `.gemini/styleguide.md` はこのファイルから `scripts/sync-ai-rules.sh` で自動生成される。直接編集禁止。
+
+## AI 指示の置き場
+
+- skill の正本は `.agents/skills/` に置く。`.claude/skills/` は Claude Code が読むための symlink なので直接編集しない。
+- `.claude/rules/` と `.claude/hooks/` は Claude 専用の設定を置く。
+- `prompt/agents/` は教材生成 agent の定義を置く。
 
 ## ユーザー報告とAI調査結果の矛盾時の対応
 
@@ -98,7 +103,7 @@ npm run db:studio    # Prisma Studio 起動
 
 ## 再発ミスパターン（レビューアへの指摘指示）
 
-作業 AI（Claude / Copilot / Codex 等）が繰り返す意味的ミスのカタログ。
+作業 AI（Claude / Codex 等）が繰り返す意味的ミスのカタログ。
 CodeRabbit・Gemini Code Assist はこのカタログを参照して PR を自動指摘する。
 
 | # | パターン名 | 指摘観点 | 優先度 |
@@ -121,7 +126,7 @@ CodeRabbit・Gemini Code Assist はこのカタログを参照して PR を自�
 
 MW-CANARY-CLAUDEMD-7f3a9c
 
-**`material/**` 配下のファイルを編集する前に、必ず `.claude/skills/material-writing/SKILL.md` を読み、その手順に従うこと。**
+**`material/**` 配下のファイルを編集する前に、必ず `.agents/skills/material-writing/SKILL.md` を読み、その手順に従うこと。**
 
 これは任意ではない。外部レビューで**AI独特の言い回しと翻訳文感を指摘され、商品として通用しないと判断された実績がある**。
 以前はこの指示が CLAUDE.md にだけ抜けていたため、Claude は一度もスキルを適用していなかった。今はこのファイルに一本化している。
@@ -144,7 +149,7 @@ AGENTS.md を取り込む1行（`@AGENTS.md`）の shim として CLAUDE.md を�
 書く前に効くのはこのファイル（AGENTS.md）の常時ロードだけ。
 
 `material/**/*.md`（30日カリキュラム教材）を執筆・編集する AI（Claude / Codex / Devin 等）は、
-必ず `.claude/skills/material-writing/SKILL.md` の手順（偏愛語チェック→実体判定→ゲート）に従うこと。
+必ず `.agents/skills/material-writing/SKILL.md` の手順（偏愛語チェック→実体判定→ゲート）に従うこと。
 CodeRabbit・Gemini Code Assist はこの節を参照して `material/**/*.md` の変更を自動指摘する。
 
 以下は SKILL.md の中核を抜き出したもの。**SKILL.md を開けない AI でも、この節だけで判定できる**ようにしてある。
@@ -227,7 +232,7 @@ CodeRabbit・Gemini Code Assist はこの節を参照して `material/**/*.md` �
 - 新出の専門用語に注釈（括弧書き）が無い
 - 「〜という手続きが解く問題」を示さずにコードから入っている（なぜを教えていない）
 
-詳細・実行可能なゲート（textlint/check_quality.sh）は `.claude/skills/material-writing/SKILL.md` 参照。
+詳細・実行可能なゲート（textlint/check_quality.sh）は `.agents/skills/material-writing/SKILL.md` 参照。
 
 ## ファイル・フォルダ命名規約
 
@@ -244,7 +249,7 @@ CIの `scripts/check-naming-convention.sh` が全トラックファイルを機�
 - ツール固有の固定ファイル名: `SKILL.md`（Claude Codeスキル規約）、`migration_lock.toml`（Prisma生成）、
   `pull_request_template.md`（GitHub認識パス）
 - 日本語ファイル名（`material/**` の教材コンテンツ等、コンテンツの言語選択によるもの）
-- `npx skills` で上流から入れた skill（`skills-lock.json` に載る `.claude/skills/<名前>/` の中身）: 上流のファイル名のまま（`FORMS.md`・`LICENSE.txt` など）
+- `npx skills` で上流から入れた skill（`skills-lock.json` に載る `.agents/skills/<名前>/` の中身）: 上流のファイル名のまま（`FORMS.md`・`LICENSE.txt` など）
 
 新規ファイル・フォルダを追加するときは、上記例外に該当しない限りケバブケースを使うこと。
 

@@ -2,8 +2,8 @@
 echo "::group::hana652/Xamfonosの中身が実在するか確認"
 fail=0
 for dir in \
-  ".claude/skills/material-writing/hana652-tech-writing-pack" \
-  ".claude/skills/material-writing/xamfonos-technical-writing-best-practices"; do
+  ".agents/skills/material-writing/hana652-tech-writing-pack" \
+  ".agents/skills/material-writing/xamfonos-technical-writing-best-practices"; do
   if [ ! -d "$dir" ]; then
     echo "::error::$dir が存在しません"
     fail=1
@@ -25,8 +25,8 @@ echo "::endgroup::"
 # hana652 は上流のハッシュに固定して無改変で置いている。ATTRIBUTION.md の一覧と
 # 1ファイルずつ突き合わせ、編集・追加・削除のどれでも失敗させる。
 echo "::group::hana652 の sha256 照合"
-pack=".claude/skills/material-writing/hana652-tech-writing-pack"
-attribution=".claude/skills/material-writing/references/ATTRIBUTION.md"
+pack=".agents/skills/material-writing/hana652-tech-writing-pack"
+attribution=".agents/skills/material-writing/references/ATTRIBUTION.md"
 expected=$(mktemp)
 actual=$(mktemp)
 trap 'rm -f "$expected" "$actual"' EXIT
