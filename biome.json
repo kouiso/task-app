@@ -3,11 +3,11 @@
   "files": {
     "includes": [
       "**",
-      "!.claude/skills/meiseki",
-      "!.claude/skills/yomiyasu",
-      "!.claude/skills/no-ai-slop-ja",
-      "!.claude/skills/frontend-design",
-      "!.claude/skills/pdf"
+      "!.agents/skills/meiseki",
+      "!.agents/skills/yomiyasu",
+      "!.agents/skills/no-ai-slop-ja",
+      "!.agents/skills/frontend-design",
+      "!.agents/skills/pdf"
     ]
   },
   "vcs": {

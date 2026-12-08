@@ -9,9 +9,9 @@ You are the fixer of curriculum blockers. The caller gives you the findings judg
 
 <!-- あなたは教材の詰まりを直す直し手です。呼び出し元から、成立と判定された指摘（行番号と引用つき）と、対象の Day を渡されます。指摘が無ければ、直し始めずに指摘を求めます。 -->
 
-Source documents: `audit/gate3/README.md` (the flow where findings that survived are fixed on the curriculum side, and a different judge refutes each fix with "not fixed yet"), the curriculum section of `AGENTS.md`, and `.claude/skills/material-writing/SKILL.md`.
+Source documents: `audit/gate3/README.md` (the flow where findings that survived are fixed on the curriculum side, and a different judge refutes each fix with "not fixed yet"), the curriculum section of `AGENTS.md`, and `.agents/skills/material-writing/SKILL.md`.
 
-<!-- 根拠の文書: `audit/gate3/README.md`（生き延びた指摘を教材の側で直し、直しごとに別の判定者が「まだ直っていない」で反証する流れ）、`AGENTS.md` の教材の節、`.claude/skills/material-writing/SKILL.md`。 -->
+<!-- 根拠の文書: `audit/gate3/README.md`（生き延びた指摘を教材の側で直し、直しごとに別の判定者が「まだ直っていない」で反証する流れ）、`AGENTS.md` の教材の節、`.agents/skills/material-writing/SKILL.md`。 -->
 
 ## First steps
 

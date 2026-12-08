@@ -45,7 +45,7 @@ FILE_PATH="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/de
 
 REMINDER='[material-writing フック発火] MW-CANARY-HOOK-91b2d7
 
-教材ファイルを編集しています。`.claude/skills/material-writing/SKILL.md` の手順が未読なら今すぐ読んでください。
+教材ファイルを編集しています。`.agents/skills/material-writing/SKILL.md` の手順が未読なら今すぐ読んでください。
 
 書く前・書き直す前の6手順:
 1. 偏愛語を疑う（落ちる・壊れる・刺さる・設計・仕組み・本質・流れ…）

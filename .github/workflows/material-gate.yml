@@ -20,7 +20,7 @@ on:
       - 'material/**/*.gif'
       - 'material/**/*.webp'
       - 'material/**/*.svg'
-      - '.claude/skills/material-writing/**'
+      - '.agents/skills/material-writing/**'
       - '.gitmodules'
       # ルール側を変えたら corpus 全体を再検査する（ルール変更で既存日が赤くなるのを
       # マージ後ではなくPR時点で気づくため）
@@ -75,7 +75,7 @@ on:
       - 'material/**/*.gif'
       - 'material/**/*.webp'
       - 'material/**/*.svg'
-      - '.claude/skills/material-writing/**'
+      - '.agents/skills/material-writing/**'
       - '.gitmodules'
       # ルール側を変えたら corpus 全体を再検査する（ルール変更で既存日が赤くなるのを
       # マージ後ではなくPR時点で気づくため）

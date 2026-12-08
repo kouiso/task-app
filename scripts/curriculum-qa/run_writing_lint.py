@@ -45,7 +45,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
 LINT_PATH = (
     REPO_ROOT
-    / ".claude/skills/material-writing/hana652-tech-writing-pack/scripts/writing-lint.py"
+    / ".agents/skills/material-writing/hana652-tech-writing-pack/scripts/writing-lint.py"
 )
 DISPOSITIONS_NAME = "writing-lint-dispositions.json"
 # リポジトリごとの例外。sns-app の対話台本では著者が登場人物（話者ラベル「磯貝）」）として

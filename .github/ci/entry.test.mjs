@@ -150,15 +150,15 @@ test('vendored integrity accepts the manifest and rejects missing or changed fil
   try {
     assert.notEqual(f.run('vendor-files').status, 0);
 
-    const pack = join(f.root, '.claude/skills/material-writing/hana652-tech-writing-pack');
+    const pack = join(f.root, '.agents/skills/material-writing/hana652-tech-writing-pack');
     const secondPack = join(
       f.root,
-      '.claude/skills/material-writing/xamfonos-technical-writing-best-practices',
+      '.agents/skills/material-writing/xamfonos-technical-writing-best-practices',
     );
-    const attribution = join(f.root, '.claude/skills/material-writing/references/ATTRIBUTION.md');
+    const attribution = join(f.root, '.agents/skills/material-writing/references/ATTRIBUTION.md');
     mkdirSync(pack, { recursive: true });
     mkdirSync(secondPack, { recursive: true });
-    mkdirSync(join(f.root, '.claude/skills/material-writing/references'), { recursive: true });
+    mkdirSync(join(f.root, '.agents/skills/material-writing/references'), { recursive: true });
     writeFileSync(join(pack, 'fixture'), 'original');
     writeFileSync(join(secondPack, 'fixture'), 'fixture');
     const digest = createHash('sha256').update('original').digest('hex');
@@ -260,22 +260,22 @@ function prepareFull(f) {
     'scripts',
     'scripts/curriculum-qa',
     'doc/review-handoff',
-    '.claude/skills/material-writing/hana652-tech-writing-pack',
-    '.claude/skills/material-writing/xamfonos-technical-writing-best-practices',
+    '.agents/skills/material-writing/hana652-tech-writing-pack',
+    '.agents/skills/material-writing/xamfonos-technical-writing-best-practices',
   ])
     mkdirSync(join(f.root, path), { recursive: true });
   for (const path of [
     '.env',
     'Makefile',
-    '.claude/skills/material-writing/hana652-tech-writing-pack/fixture',
-    '.claude/skills/material-writing/xamfonos-technical-writing-best-practices/fixture',
+    '.agents/skills/material-writing/hana652-tech-writing-pack/fixture',
+    '.agents/skills/material-writing/xamfonos-technical-writing-best-practices/fixture',
   ])
     writeFileSync(join(f.root, path), 'fixture');
   // vendor-files は hana652 を ATTRIBUTION.md の sha256 一覧と突き合わせる。偽の vendor に合う一覧を置く。
-  mkdirSync(join(f.root, '.claude/skills/material-writing/references'), { recursive: true });
+  mkdirSync(join(f.root, '.agents/skills/material-writing/references'), { recursive: true });
   const digest = createHash('sha256').update('fixture').digest('hex');
   writeFileSync(
-    join(f.root, '.claude/skills/material-writing/references/ATTRIBUTION.md'),
+    join(f.root, '.agents/skills/material-writing/references/ATTRIBUTION.md'),
     `<!-- BEGIN hana652-sha256 -->\n\`\`\`text\n${digest}  fixture\n\`\`\`\n<!-- END hana652-sha256 -->\n`,
   );
   for (const script of [

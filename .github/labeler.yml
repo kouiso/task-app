@@ -9,7 +9,6 @@ documentation:
           - '*.md'
           - 'README.md'
           - 'AGENTS.md'
-          - '.github/copilot-instructions.md'
           - '.github/pull_request_template.md'
 
 # Frontend / UI changes

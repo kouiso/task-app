@@ -19,7 +19,7 @@
 set -euo pipefail
 
 src_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-skill_rel=".claude/skills/material-writing"
+src_skill_rel=".agents/skills/material-writing"
 begin='<!-- BEGIN common:material-writing v2 -->'
 end='<!-- END common:material-writing v2 -->'
 DEFAULT_TARGETS=("$src_root/../redmine-clone")
@@ -48,16 +48,16 @@ extract_common() {
 
 # 正本の vendor のうち git が追跡しているファイル（vendor ディレクトリからの相対パス）。
 tracked_vendor() {
-  git -C "$src_root" -c core.quotepath=off ls-files -- "$skill_rel/$1" | sed "s#^$skill_rel/$1/##" | LC_ALL=C sort
+  git -C "$src_root" -c core.quotepath=off ls-files -- "$src_skill_rel/$1" | sed "s#^$src_skill_rel/$1/##" | LC_ALL=C sort
 }
 
 git -C "$src_root" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
   || { echo "正本が git の作業ツリーではありません（追跡ファイルを決められない）: $src_root" >&2; exit 1; }
-src_skill="$src_root/$skill_rel/SKILL.md"
+src_skill="$src_root/$src_skill_rel/SKILL.md"
 src_common=$(extract_common "$src_skill") || { echo "正本の共通節の印が1組ではありません: $src_skill" >&2; exit 1; }
 for d in "${vendor_dirs[@]}"; do
   if [ -z "$(tracked_vendor "$d")" ]; then
-    echo "正本の vendor に git が追跡しているファイルがありません: $src_root/$skill_rel/$d" >&2
+    echo "正本の vendor に git が追跡しているファイルがありません: $src_root/$src_skill_rel/$d" >&2
     exit 1
   fi
 done
@@ -71,7 +71,11 @@ for target in "${targets[@]}"; do
     continue
   fi
   target=$resolved
-  dst_dir="$target/$skill_rel"
+  if [ -f "$target/.agents/skills/material-writing/SKILL.md" ]; then
+    dst_dir="$target/.agents/skills/material-writing"
+  else
+    dst_dir="$target/.claude/skills/material-writing"
+  fi
   dst_skill="$dst_dir/SKILL.md"
   if [ ! -f "$dst_skill" ]; then
     echo "SKILL.md がありません（先にリポジトリの値の節と印を用意する）: $dst_skill" >&2
@@ -99,7 +103,7 @@ for target in "${targets[@]}"; do
         same=0
       else
         while IFS= read -r f; do
-          cmp -s "$src_root/$skill_rel/$d/$f" "$dst_dir/$d/$f" || { same=0; break; }
+          cmp -s "$src_root/$src_skill_rel/$d/$f" "$dst_dir/$d/$f" || { same=0; break; }
         done <<< "$src_list"
       fi
       if [ "$same" -eq 0 ]; then
@@ -107,7 +111,7 @@ for target in "${targets[@]}"; do
         target_failed=1
       fi
     done
-    if ! cmp -s "$src_root/$skill_rel/references/ATTRIBUTION.md" "$dst_dir/references/ATTRIBUTION.md"; then
+    if ! cmp -s "$src_root/$src_skill_rel/references/ATTRIBUTION.md" "$dst_dir/references/ATTRIBUTION.md"; then
       echo "ATTRIBUTION.md が正本と違います: $dst_dir/references/ATTRIBUTION.md" >&2
       target_failed=1
     fi
@@ -134,11 +138,11 @@ for target in "${targets[@]}"; do
     rm -rf "${dst_dir:?}/$d"
     while IFS= read -r f; do
       mkdir -p "$(dirname -- "$dst_dir/$d/$f")"
-      cp "$src_root/$skill_rel/$d/$f" "$dst_dir/$d/$f"
+      cp "$src_root/$src_skill_rel/$d/$f" "$dst_dir/$d/$f"
     done <<< "$src_list"
   done
   mkdir -p "$dst_dir/references"
-  cp "$src_root/$skill_rel/references/ATTRIBUTION.md" "$dst_dir/references/ATTRIBUTION.md"
+  cp "$src_root/$src_skill_rel/references/ATTRIBUTION.md" "$dst_dir/references/ATTRIBUTION.md"
   echo "synced: $target"
 done
 exit "$failed"

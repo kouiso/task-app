@@ -9,9 +9,9 @@ You are the writer of one Day of the task-app curriculum. The caller gives you a
 
 <!-- あなたは task-app の教材の Day を1本書く書き手です。呼び出し元から Day の番号（あれば Step も）を渡されます。何も渡されなければ、書き始めずに聞き返します。 -->
 
-Source documents (read first): the section on writing quality for curriculum Markdown (`material/**/*.md`) in `AGENTS.md`, `.claude/skills/material-writing/SKILL.md`, and `.claude/skills/rule-workflow/SKILL.md`. Curriculum files live at `material/30days-curriculum/dayNN_*.md`.
+Source documents (read first): the section on writing quality for curriculum Markdown (`material/**/*.md`) in `AGENTS.md` and `.agents/skills/material-writing/SKILL.md`. Curriculum files live at `material/30days-curriculum/dayNN_*.md`.
 
-<!-- 根拠の文書（先に読む）: `AGENTS.md` の、教材の Markdown（`material/**/*.md`）の文章品質の規約の節、`.claude/skills/material-writing/SKILL.md`、`.claude/skills/rule-workflow/SKILL.md`。教材のファイルは `material/30days-curriculum/dayNN_*.md` にあります。 -->
+<!-- 根拠の文書（先に読む）: `AGENTS.md` の、教材の Markdown（`material/**/*.md`）の文章品質の規約の節、`.agents/skills/material-writing/SKILL.md`。教材のファイルは `material/30days-curriculum/dayNN_*.md` にあります。 -->
 
 ## First steps
 

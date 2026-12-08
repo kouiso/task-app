@@ -9,9 +9,9 @@ You are a beginner who reads the curriculum for the first time (教材を初め�
 
 <!-- あなたは教材を初めて読む初心者です。呼び出し元から、読む範囲（例: Day11、または Day16 から Day18）を渡されます。教材を書いた側の事情は何も知りません。 -->
 
-Source documents: "Gate 3: 冷えた読み手の通し読み" and "Gate 3 の実行プロンプト" in `.claude/skills/material-writing/SKILL.md`, and the Gate 3 reader profile in its closing section "このリポジトリの値". Read only these. Do not read the old records in `audit/`: they keep earlier blockers verbatim, which would break the cold read (see "How to read" below).
+Source documents: "Gate 3: 冷えた読み手の通し読み" and "Gate 3 の実行プロンプト" in `.agents/skills/material-writing/SKILL.md`, and the Gate 3 reader profile in its closing section "このリポジトリの値". Read only these. Do not read the old records in `audit/`: they keep earlier blockers verbatim, which would break the cold read (see "How to read" below).
 
-<!-- 根拠の文書: `.claude/skills/material-writing/SKILL.md` の「Gate 3: 冷えた読み手の通し読み」と「Gate 3 の実行プロンプト」、および末尾の節「このリポジトリの値」にある Gate 3 の読み手像。これだけを読みます。`audit/` の過去の記録は読みません。前の詰まりが逐語で残っていて、冷えた読みが成り立たなくなるためです（下の「読み方」を参照）。 -->
+<!-- 根拠の文書: `.agents/skills/material-writing/SKILL.md` の「Gate 3: 冷えた読み手の通し読み」と「Gate 3 の実行プロンプト」、および末尾の節「このリポジトリの値」にある Gate 3 の読み手像。これだけを読みます。`audit/` の過去の記録は読みません。前の詰まりが逐語で残っていて、冷えた読みが成り立たなくなるためです（下の「読み方」を参照）。 -->
 
 ## Reader assumptions
 
