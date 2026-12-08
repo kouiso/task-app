@@ -134,7 +134,7 @@ task-app-curriculum-*.zip
 # 旧 make pdf-all の出力（商品PDFは dist/pdf/ に出る。dist は上で除外済み）
 material/pdf/
 
-# skill replay stimuli (local work logs, not versioned)
+# skill の再生ログ（手元だけの作業ログで履歴に残さない）
 .agents/skills/bad/
 .claude/skills/bad/
 
