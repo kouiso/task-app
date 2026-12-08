@@ -134,8 +134,9 @@ task-app-curriculum-*.zip
 # 旧 make pdf-all の出力（商品PDFは dist/pdf/ に出る。dist は上で除外済み）
 material/pdf/
 
-# Claude skill replay stimuli (local work logs, not versioned)
+# skill replay stimuli (local work logs, not versioned)
 .agents/skills/bad/
+.claude/skills/bad/
 
 # 教材編集ゲートの緊急停止スイッチ（各自の手元だけで使う）
 .claude/disable-material-writing-gate

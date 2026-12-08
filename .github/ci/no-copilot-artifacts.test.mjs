@@ -63,3 +63,10 @@ test('AI rules sync は Gemini bridge だけを対象にする', () => {
     );
   }
 });
+
+test('移行前後の skill 作業ログを Git の追加対象にしない', () => {
+  const lines = readFileSync('.gitignore', 'utf8').split(/\r?\n/);
+  for (const path of ['.agents/skills/bad/', '.claude/skills/bad/']) {
+    assert.ok(lines.includes(path), `${path} must stay ignored`);
+  }
+});
