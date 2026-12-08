@@ -141,6 +141,7 @@ zip-export:
 		-x "spec/*" \
 		-x "playwright-report/*" \
 		-x "test-results/*" \
+		-x "*__pycache__*" \
 		-x "Makefile" \
 		-x "renovate.json" \
 		-x "edu-creator/*" \
