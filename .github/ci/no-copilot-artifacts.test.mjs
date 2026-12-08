@@ -25,7 +25,9 @@ test('Copilot 用の写しと配布元を残さない', () => {
 
 test('skills の正本は .agents で .claude は参照だけにする', () => {
   assert.ok(existsSync('.agents/skills/material-writing/SKILL.md'));
-  const canonical = readdirSync('.agents/skills').sort();
+  const canonical = readdirSync('.agents/skills')
+    .filter((name) => existsSync(join('.agents/skills', name, 'SKILL.md')))
+    .sort();
   const bridge = readdirSync('.claude/skills').sort();
   assert.deepEqual(bridge, canonical);
   for (const name of bridge) {
