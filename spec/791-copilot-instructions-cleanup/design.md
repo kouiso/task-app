@@ -33,9 +33,9 @@ GitHub Copilot 専用の指示配布をやめる。skill の正本を `.agents/s
 | `prompt/instructions/quality.instructions.md` | `.agents/skills/rule-quality/SKILL.md` | 移行済みの内容を正本化した |
 | `prompt/instructions/testing.instructions.md` | `.agents/skills/rule-quality/SKILL.md` | 移行済みの内容を正本化した |
 | `prompt/instructions/typescript.instructions.md` | `.agents/skills/rule-typescript/SKILL.md` | 移行済みの内容を正本化した |
-| `prompt/instructions/curriculum-quality-gate.instructions.md` | `.agents/skills/material-writing/SKILL.md` と `AGENTS.md` の教材規約 | より新しい教材ゲートへ統合済み |
-| `prompt/instructions/no-obvious-comments.md` | `.agents/skills/coding-standards/SKILL.md` と `.agents/skills/rule-quality/SKILL.md` | Why コメントだけ許可する規約が残っている |
-| `prompt/instructions/python.instructions.md` | `.agents/skills/python-patterns/SKILL.md` と `.agents/skills/python-testing/SKILL.md` | 型ヒント、例外、pytest、カバレッジの規約が残っている |
+| `prompt/instructions/curriculum-quality-gate.instructions.md` | `.agents/skills/material-writing/SKILL.md`、`AGENTS.md` の教材規約、`scripts/curriculum-qa/check_quality.sh` と同ディレクトリの検査 | 文章ゲートは material-writing、表・図・コード完全性の合否は実行可能な検査へ統合済み |
+| `prompt/instructions/no-obvious-comments.md` | `.agents/skills/coding-standards/SKILL.md` と `.agents/skills/rule-quality/SKILL.md` | Why コメントだけ許可する規約に加え、許可する例外と自己チェックを rule-quality へ移した |
+| `prompt/instructions/python.instructions.md` | `.agents/skills/python-patterns/SKILL.md` と `.agents/skills/python-testing/SKILL.md` | 型ヒント、例外、logger、context manager、pytest、カバレッジの規約が残っている。Pydantic 推奨と edu-creator の logger 設定は旧 edu-creator 向けなので task-app 側へは写さない |
 | `prompt/instructions/ecc-common-coding-style.md` | `.agents/skills/coding-standards/SKILL.md` | immutability、error handling、input validation が残っている |
 | `prompt/instructions/ecc-common-patterns.md` | `.agents/skills/backend-patterns/SKILL.md` と `.agents/skills/coding-standards/SKILL.md` | repository pattern と API response format が残っている |
 | `prompt/instructions/ecc-common-performance.md` | `.agents/skills/rule-performance/SKILL.md` | context window と model selection の規約が残っている |
