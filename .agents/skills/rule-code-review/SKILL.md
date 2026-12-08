@@ -168,6 +168,3 @@ gh pr list --state all --search "キーワード" --limit 20
 4. **コピペしやすさ優先** → `<details>`タグなどは使わない
 5. **GitHubには書き込まない** → ユーザーの明示的な許可なしに投稿禁止
 
-## Detailed Templates
-
-For tone templates, copy-paste formats, and example comments, follow the review examples in this file before executing a review.
