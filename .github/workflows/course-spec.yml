@@ -19,7 +19,7 @@ concurrency:
 
 env:
   # edu-creator を上げるときは、このコミットを替える
-  EDU_CREATOR_SHA: 39e19dc239effe07dcc7e29b1d38b4fea5d16104
+  EDU_CREATOR_SHA: 88b537fe1bc9e690a5504bd96a02899d50ee0627
 
 jobs:
   spec-check:
