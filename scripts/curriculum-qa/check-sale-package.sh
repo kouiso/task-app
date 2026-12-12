@@ -33,6 +33,13 @@ required_entries=(
   "task-app/scripts/scaffold-from-scratch.sh"
   "task-app/scripts/verify-scaffold-database.cjs"
   "task-app/patches/next+15.5.29.patch"
+  # 写経の型チェック画面（#816・実験のおまけ）。tsc-wasm-data.js は build-typecheck-wasm.sh が
+  # zip ビルドのたび生成する TypeScript 7.1 wasm の gzip+base64 で、リポジトリには入らない。
+  "task-app/typecheck/index.html"
+  "task-app/typecheck/tsc-wasm-data.js"
+  # Apache-2.0 の再配布の条件（第4条）。wasm の写しと一緒に必ず入れる
+  "task-app/typecheck/TSC-WASM-LICENSE"
+  "task-app/typecheck/TSC-WASM-NOTICE.txt"
 )
 
 for entry in "${required_entries[@]}"; do

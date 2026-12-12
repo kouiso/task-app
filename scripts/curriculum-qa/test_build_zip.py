@@ -60,6 +60,24 @@ class BuildZipTest(unittest.TestCase):
             target.mkdir(parents=True)
             (target / "fixture.txt").write_text(directory, encoding="utf-8")
 
+        # 写経の型チェック画面（#816）。本物の build-typecheck-wasm.sh は 52MB を
+        # 落とすので退行テストではスタブに差し替える。配線（生成物が zip に入るか）だけを見る。
+        typecheck_dir = self.root / "typecheck"
+        typecheck_dir.mkdir()
+        (typecheck_dir / "index.html").write_text("fixture: typecheck\n", encoding="utf-8")
+        wasm_stub = self.root / "scripts/build-typecheck-wasm.sh"
+        wasm_stub.write_text(
+            """#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p "$1"
+printf 'window.TSC_WASM_GZIP_BASE64="fixture";\n' > "$1/tsc-wasm-data.js"
+printf 'fixture license\n' > "$1/TSC-WASM-LICENSE"
+printf 'fixture notice\n' > "$1/TSC-WASM-NOTICE.txt"
+""",
+            encoding="utf-8",
+        )
+        wasm_stub.chmod(0o755)
+
         bin_dir = self.root / "test-bin"
         bin_dir.mkdir()
         zip_command = bin_dir / "zip"
@@ -217,6 +235,16 @@ class SourceSymlinkTest(unittest.TestCase):
             target = self.root / relative_path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(f"fixture: {relative_path}\n", encoding="utf-8")
+        # 本物のチェッカーを通す側も typecheck の配線が要る。wasm 生成はネットを使わんスタブで済ます。
+        typecheck_dir = self.root / "typecheck"
+        typecheck_dir.mkdir()
+        (typecheck_dir / "index.html").write_text("fixture: typecheck\n", encoding="utf-8")
+        wasm_stub = self.root / "scripts/build-typecheck-wasm.sh"
+        wasm_stub.write_text(
+            "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p \"$1\"\nprintf 'window.TSC_WASM_GZIP_BASE64=\"fixture\";\\n' > \"$1/tsc-wasm-data.js\"\nprintf 'fixture license\\n' > \"$1/TSC-WASM-LICENSE\"\nprintf 'fixture notice\\n' > \"$1/TSC-WASM-NOTICE.txt\"\n",
+            encoding="utf-8",
+        )
+        wasm_stub.chmod(0o755)
         self.output_zip = self.root / ZIP_NAME
 
     def run_build(self) -> subprocess.CompletedProcess[str]:
@@ -233,8 +261,15 @@ class SourceSymlinkTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         with zipfile.ZipFile(self.output_zip) as archive:
             self.assertIsNone(archive.testzip())
+            # typecheck の2つは fixture のファイル列に無い生成物・別置きなので個別に足す。
+            expected = {"task-app/" + name for name in self.files} | {
+                "task-app/typecheck/index.html",
+                "task-app/typecheck/tsc-wasm-data.js",
+                "task-app/typecheck/TSC-WASM-LICENSE",
+                "task-app/typecheck/TSC-WASM-NOTICE.txt",
+            }
             self.assertEqual(
-                {"task-app/" + name for name in self.files},
+                expected,
                 {name for name in archive.namelist() if not name.endswith("/")},
             )
 
