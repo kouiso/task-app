@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 const packager = resolve('.github/ci/package-textbook-zip.sh');
 const checker = resolve('.github/ci/check-textbook-zip.sh');
+const publisher = resolve('.github/ci/publish-release-zips.sh');
 
 function run(command, args, cwd) {
   return spawnSync(command, args, { cwd, encoding: 'utf8' });
@@ -69,4 +70,128 @@ test('rejects unexpected entries in textbook ZIP', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const salesName = 'task-app-curriculum.zip';
+const textbookName = 'task-app-textbook.zip';
+const destination = 'r2:test-bucket/releases/task-app/1.2.5/';
+const previousTextbook = 'r2:test-bucket/releases/task-app/1.2.4/task-app-textbook.zip';
+const listDestination = `lsf --files-only ${destination}`;
+const publish = (source, name) =>
+  `copyto --immutable -v --stats-one-line ${source} ${destination}${name}`;
+
+function publishRelease({
+  mode = 'build',
+  valid = true,
+  existing = '',
+  published = `${salesName}\n${textbookName}`,
+  listStatus = 0,
+} = {}) {
+  const { root, pdfDir } = fixture(valid ? 36 : 0);
+  try {
+    const fakeBin = join(root, 'bin');
+    mkdirSync(fakeBin);
+    writeFileSync(
+      join(fakeBin, 'rclone'),
+      `#!/usr/bin/env bash
+set -eu
+printf '%s\\n' "$*" >> calls
+case "$1" in
+  lsf)
+    if [ ! -f listed ]; then
+      touch listed
+      printf '%s\\n' "$FAKE_EXISTING"
+      exit "$FAKE_LIST_STATUS"
+    fi
+    printf '%s\\n' "$FAKE_PUBLISHED"
+    ;;
+  copyto)
+    if [ "$2" != --immutable ]; then cp previous.zip "$3"; fi
+    ;;
+  *) exit 1 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    const localZip = mode === 'copy' ? 'previous.zip' : textbookName;
+    if (valid) {
+      const packaged = run('bash', [packager, pdfDir, localZip], root);
+      assert.equal(packaged.status, 0, packaged.stderr);
+    } else {
+      writeFileSync(join(root, localZip), 'not a ZIP\n');
+    }
+    const result = spawnSync('bash', [publisher], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${fakeBin}:${process.env.PATH}`,
+        BUCKET: 'test-bucket',
+        RELEASE_PREFIX: 'releases/task-app/1.2.5/',
+        PREVIOUS_VERSION: '1.2.4',
+        TEXTBOOK_MODE: mode,
+        ZIP_NAME: salesName,
+        ZIP_PATH: salesName,
+        TEXTBOOK_ZIP_NAME: textbookName,
+        TEXTBOOK_ZIP_PATH: textbookName,
+        FAKE_EXISTING: existing,
+        FAKE_PUBLISHED: published,
+        FAKE_LIST_STATUS: String(listStatus),
+      },
+    });
+    return { ...result, calls: readFileSync(join(root, 'calls'), 'utf8').trim().split('\n') };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('組版した教材 ZIP と販売 ZIP を同じ版に上書きせず配置する', () => {
+  const result = publishRelease();
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls, [
+    listDestination,
+    publish(salesName, salesName),
+    publish(textbookName, textbookName),
+    listDestination,
+  ]);
+});
+
+test('前の版の教材 ZIP は検査したあとに R2 内でコピーする', () => {
+  const result = publishRelease({ mode: 'copy' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls, [
+    listDestination,
+    `copyto ${previousTextbook} ${textbookName}`,
+    publish(salesName, salesName),
+    publish(previousTextbook, textbookName),
+    listDestination,
+  ]);
+});
+
+test('前の版の教材 ZIP が不正ならどちらの ZIP も配置しない', () => {
+  const result = publishRelease({ mode: 'copy', valid: false });
+  assert.notEqual(result.status, 0);
+  assert.deepEqual(result.calls, [listDestination, `copyto ${previousTextbook} ${textbookName}`]);
+});
+
+for (const existing of [salesName, textbookName]) {
+  test(`配置先に ${existing} があればどちらの ZIP も配置しない`, () => {
+    const result = publishRelease({ existing });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stdout, /既に存在します/);
+    assert.deepEqual(result.calls, [listDestination]);
+  });
+}
+
+test('配置先の読み取りに失敗したら ZIP を配置しない', () => {
+  const result = publishRelease({ listStatus: 1 });
+  assert.notEqual(result.status, 0);
+  assert.deepEqual(result.calls, [listDestination]);
+});
+
+test('配置先に両方の ZIP が見えなければ成功を返さない', () => {
+  const result = publishRelease({ published: salesName });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /配置先に .*task-app-textbook\.zip が見つかりません/);
+  assert.equal(result.calls.at(-1), listDestination);
 });

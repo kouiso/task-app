@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 
 const script = resolve('.github/ci/pdf-release-inputs.mjs');
+const planner = resolve('.github/ci/plan-textbook-release.sh');
 const workflow = readFileSync(resolve('.github/workflows/deploy-r2.yml'), 'utf8');
 
 function git(cwd, ...args) {
@@ -115,8 +116,9 @@ test('referenced screenshot requires rebuild and orphan screenshot does not', ()
       'material/30days-curriculum/day01-synthetic.md',
       '![shot](screenshots/screen.png)\n',
     );
+    git(root, 'tag', 'v1.2.5');
     commitFile(root, 'material/30days-curriculum/screenshots/screen.png', 'png\n');
-    assert.match(decide(root), /^pdf_inputs_changed=true$/m);
+    assert.match(decide(root, { base: 'v1.2.5' }), /^pdf_inputs_changed=true$/m);
   });
   withFixture((root) => {
     commitFile(root, 'material/30days-curriculum/screenshots/orphan.png', 'png\n');
@@ -171,39 +173,105 @@ test('unreadable base or diff failure never reports reusable', () => {
   });
 });
 
-test('deploy workflow wires both textbook ZIP paths through one immutable release prefix', () => {
-  assert.ok(workflow.includes('TEXTBOOK_ZIP_PATH: task-app-textbook.zip'));
-  assert.ok(workflow.includes('textbook_object_key=' + '${PREFIX}${TEXTBOOK_ZIP_NAME}'));
-  assert.ok(workflow.includes('node .github/ci/pdf-release-inputs.mjs'));
-  assert.ok(workflow.includes('run.sh pdf-full-build'));
-  assert.ok(workflow.includes('run.sh pdf-full-verify'));
-  assert.ok(
-    workflow.includes(
-      'rclone copyto -v --stats-one-line "' +
-        '${TEXTBOOK_ZIP_PATH}' +
-        '" "r2:' +
-        '${BUCKET}' +
-        '/${textbook_object_key}"',
-    ),
+function plan(root, previousVersion, { files = '', status = 0 } = {}) {
+  const fakeBin = join(root, 'bin');
+  mkdirSync(fakeBin);
+  writeFileSync(
+    join(fakeBin, 'rclone'),
+    `#!/usr/bin/env bash
+printf '%s\\n' "$*" >> calls
+printf '%s' "$FAKE_RCLONE_FILES"
+exit "$FAKE_RCLONE_STATUS"
+`,
+    { mode: 0o700 },
   );
-  assert.ok(
-    workflow.includes(
-      'rclone copyto "r2:' +
-        '${BUCKET}' +
-        '/${previous_textbook_object_key}" "r2:' +
-        '${BUCKET}' +
-        '/${textbook_object_key}"',
-    ),
+  const output = join(root, 'github-output');
+  writeFileSync(output, '');
+  const result = spawnSync('bash', [planner, previousVersion], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${fakeBin}:${process.env.PATH}`,
+      GITHUB_OUTPUT: output,
+      BUCKET: 'test-bucket',
+      TEXTBOOK_ZIP_NAME: 'task-app-textbook.zip',
+      FAKE_RCLONE_FILES: files,
+      FAKE_RCLONE_STATUS: String(status),
+    },
+  });
+  return {
+    status: result.status,
+    output: readFileSync(output, 'utf8'),
+    calls: readFileSync(join(root, 'calls'), { encoding: 'utf8', flag: 'a+' }),
+  };
+}
+
+for (const [name, path, previousVersion] of [
+  ['初回または手動のリリース', 'src/app.ts', ''],
+  ['前のタグを読めないリリース', 'src/app.ts', '1.2.3'],
+  ['PDF 入力が変わったリリース', 'material/style/book.css', '1.2.4'],
+]) {
+  test(`${name}は R2 を調べずに組版する`, () => {
+    withFixture((root) => {
+      commitFile(root, path);
+      assert.deepEqual(plan(root, previousVersion), {
+        status: 0,
+        output: 'mode=build\n',
+        calls: '',
+      });
+    });
+  });
+}
+
+const listPreviousRelease = 'lsf --files-only r2:test-bucket/releases/task-app/1.2.4/\n';
+
+test('PDF 入力が同じで前の版に教材 ZIP があればコピーする', () => {
+  withFixture((root) => {
+    commitFile(root, 'src/app.ts');
+    assert.deepEqual(plan(root, '1.2.4', { files: 'task-app-textbook.zip\n' }), {
+      status: 0,
+      output: 'mode=copy\n',
+      calls: listPreviousRelease,
+    });
+  });
+});
+
+test('PDF 入力が同じでも前の版に教材 ZIP がなければ組版する', () => {
+  withFixture((root) => {
+    assert.deepEqual(
+      plan(root, '1.2.4', { files: 'task-app-curriculum.zip\ntask-app-textbook.zip.bak\n' }),
+      { status: 0, output: 'mode=build\n', calls: listPreviousRelease },
+    );
+  });
+});
+
+test('R2 の読み取りに失敗したら前の版がないと見なさず停止する', () => {
+  withFixture((root) => {
+    assert.deepEqual(plan(root, '1.2.4', { status: 1 }), {
+      status: 1,
+      output: '',
+      calls: listPreviousRelease,
+    });
+  });
+});
+
+test('組版を教材ジョブで検査してから配布し、配置成功後に通知する', () => {
+  const [textbook, deploy] = workflow.split('\n  textbook:\n')[1].split('\n  deploy:\n');
+  assert.match(textbook, /runs-on: ubuntu-24\.04/);
+  assert.match(
+    textbook,
+    /plan-textbook-release\.sh[\s\S]+pdf-book-env[\s\S]+pdf-full-build[\s\S]+pdf-full-verify[\s\S]+package-textbook-zip\.sh[\s\S]+name: task-app-textbook-zip/,
   );
-  assert.ok(workflow.indexOf('Upload sales ZIP to R2') < workflow.indexOf('Notify course-library'));
-  assert.ok(
-    workflow.indexOf('Upload textbook ZIP to R2') < workflow.indexOf('Notify course-library'),
+  assert.match(deploy, /needs: \[version, textbook\]/);
+  assert.match(
+    deploy,
+    /download-artifact@[\s\S]+publish-release-zips\.sh[\s\S]+Notify course-library/,
   );
 
-  const fullWorkflow = readFileSync(resolve('.github/workflows/pdf-book-full.yml'), 'utf8');
-  assert.ok(
-    fullWorkflow.indexOf('run.sh pdf-full-verify') <
-      fullWorkflow.indexOf('package-textbook-zip.sh dist/pdf task-app-textbook.zip'),
+  const full = readFileSync(resolve('.github/workflows/pdf-book-full.yml'), 'utf8');
+  assert.match(
+    full,
+    /pdf-full-verify[\s\S]+package-textbook-zip\.sh[\s\S]+name: task-app-textbook-zip/,
   );
-  assert.ok(fullWorkflow.includes('name: task-app-textbook-zip'));
 });
