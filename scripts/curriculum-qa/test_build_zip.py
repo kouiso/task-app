@@ -71,6 +71,8 @@ class BuildZipTest(unittest.TestCase):
 set -euo pipefail
 mkdir -p "$1"
 printf 'window.TSC_WASM_GZIP_BASE64="fixture";\n' > "$1/tsc-wasm-data.js"
+printf 'fixture license\n' > "$1/TSC-WASM-LICENSE"
+printf 'fixture notice\n' > "$1/TSC-WASM-NOTICE.txt"
 """,
             encoding="utf-8",
         )
@@ -239,7 +241,7 @@ class SourceSymlinkTest(unittest.TestCase):
         (typecheck_dir / "index.html").write_text("fixture: typecheck\n", encoding="utf-8")
         wasm_stub = self.root / "scripts/build-typecheck-wasm.sh"
         wasm_stub.write_text(
-            "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p \"$1\"\nprintf 'window.TSC_WASM_GZIP_BASE64=\"fixture\";\\n' > \"$1/tsc-wasm-data.js\"\n",
+            "#!/usr/bin/env bash\nset -euo pipefail\nmkdir -p \"$1\"\nprintf 'window.TSC_WASM_GZIP_BASE64=\"fixture\";\\n' > \"$1/tsc-wasm-data.js\"\nprintf 'fixture license\\n' > \"$1/TSC-WASM-LICENSE\"\nprintf 'fixture notice\\n' > \"$1/TSC-WASM-NOTICE.txt\"\n",
             encoding="utf-8",
         )
         wasm_stub.chmod(0o755)
@@ -263,6 +265,8 @@ class SourceSymlinkTest(unittest.TestCase):
             expected = {"task-app/" + name for name in self.files} | {
                 "task-app/typecheck/index.html",
                 "task-app/typecheck/tsc-wasm-data.js",
+                "task-app/typecheck/TSC-WASM-LICENSE",
+                "task-app/typecheck/TSC-WASM-NOTICE.txt",
             }
             self.assertEqual(
                 expected,
