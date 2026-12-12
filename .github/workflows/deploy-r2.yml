@@ -45,7 +45,11 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
 
 # なぜ: 2つの実行が同時に同名キーを書くと R2 側でどちらが新しいか分からなくなる。
 # アップロードは直列にし、実行中のものは止めない。
@@ -72,6 +76,8 @@ jobs:
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     outputs:
       version: ${{ steps.calc.outputs.version }}
@@ -98,86 +104,34 @@ jobs:
           git push origin "v${VERSION}"
           gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
-  deploy:
+  textbook:
     runs-on: ubuntu-24.04
-    timeout-minutes: 105
+    timeout-minutes: 90
     # version は main push 以外ではスキップされる。スキップは失敗ではないので
     # 手動実行はそのまま進め、main push では版づくりの成功が要る。
     needs: [version]
-    if: always() && (needs.version.result == 'success' || needs.version.result == 'skipped')
+    if: "!cancelled() && (needs.version.result == 'success' || needs.version.result == 'skipped')"
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      mode: ${{ steps.textbook-mode.outputs.mode }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      # 配置先キーを決める。
-      # - workflow_dispatch: 入力 version をそのまま版として使う（形式チェック付き）
-      # - push main: version ジョブが作った版
-      - name: Resolve object key
+      - name: Resolve release version
+        id: release
         env:
-          INPUT_VERSION: ${{ inputs.version }}
-          RELEASE_VERSION: ${{ needs.version.outputs.version }}
-          PREVIOUS_VERSION: ${{ needs.version.outputs.previous_version }}
+          VERSION: ${{ inputs.version || needs.version.outputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if ! printf '%s' "$INPUT_VERSION" | grep -qE '^[a-z0-9][a-z0-9.-]{0,62}$'; then
-              echo "::error::version の形式が不正です: ${INPUT_VERSION}（course-library の manifest 形式に合わせてください）"
-              exit 1
-            fi
-            PREFIX="releases/task-app/${INPUT_VERSION}/"
-            echo "release_version=${INPUT_VERSION}" >> "$GITHUB_ENV"
-          else
-            PREFIX="releases/task-app/${RELEASE_VERSION}/"
-            echo "release_version=${RELEASE_VERSION}" >> "$GITHUB_ENV"
-          fi
-          echo "object_key=${PREFIX}${ZIP_NAME}" >> "$GITHUB_ENV"
-          echo "textbook_object_key=${PREFIX}${TEXTBOOK_ZIP_NAME}" >> "$GITHUB_ENV"
-          if [ -n "${PREVIOUS_VERSION}" ]; then
-            echo "previous_textbook_object_key=releases/task-app/${PREVIOUS_VERSION}/${TEXTBOOK_ZIP_NAME}" >> "$GITHUB_ENV"
-          fi
-          echo "配置先: r2://${BUCKET}/${PREFIX}${ZIP_NAME} と r2://${BUCKET}/${PREFIX}${TEXTBOOK_ZIP_NAME}"
-
-      # sale-package フェーズと同じ入口（material-gate.yml と同じ定義）:
-      # build-zip.sh が写経用の土台 ZIP を組み、check-sale-package.sh が
-      # 必須エントリ（task-app/ トップ・scaffold-from-scratch.sh など）を検査する。
-      - name: Build sales ZIP
-        run: |
-          bash scripts/build-zip.sh
-          bash scripts/curriculum-qa/check-sale-package.sh
-          shopt -s nullglob
-          built=(task-app-curriculum-*.zip)
-          if [ "${#built[@]}" -eq 0 ]; then
-            echo "::error::task-app-curriculum-*.zip が見つかりません"
+          if ! [[ "$VERSION" =~ ^[a-z0-9][a-z0-9.-]{0,62}$ ]]; then
+            echo "::error::version の形式が不正です（course-library の manifest 形式に合わせてください）"
             exit 1
           fi
-          cp "${built[0]}" "${ZIP_PATH}"
-          echo "built from ${built[0]} -> ${ZIP_PATH}"
-
-      # secrets 未設定でも「その時点の ZIP の中身」を run の画面から確認できるようにする。
-      - name: Upload sales ZIP artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: task-app-zip
-          path: ${{ env.ZIP_PATH }}
-          retention-days: 7
-
-      # PDF の入力が前の版から変わっていなければ、70分級の組版をせず
-      # 前の版の ZIP を R2 内で写す。判定の根拠は .github/ci/pdf-release-inputs.mjs。
-      - name: Decide textbook input freshness
-        id: textbook-inputs
-        env:
-          PREVIOUS_VERSION: ${{ needs.version.outputs.previous_version }}
-        run: |
-          if [ "${{ github.event_name }}" != "push" ] || [ -z "${PREVIOUS_VERSION}" ]; then
-            {
-              echo "pdf_inputs_changed=true"
-              echo "pdf_inputs_reason=no previous release input is available; rebuilding PDFs"
-            } >> "$GITHUB_OUTPUT"
-          else
-            node .github/ci/pdf-release-inputs.mjs --base "v${PREVIOUS_VERSION}" --head HEAD
-          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       # secrets は step の if: に書けないので、env に載せて空かどうかをシェルで見る。
       # 未設定のまま進むと rclone が分かりにくい認証エラーで落ちるので、先にここで明示的に止める。
@@ -198,45 +152,19 @@ jobs:
           fi
 
       - name: Install rclone
-        run: |
-          curl -fsSLO "https://downloads.rclone.org/v${RCLONE_RELEASE}/rclone-v${RCLONE_RELEASE}-linux-amd64.zip"
-          curl -fsSLO "https://downloads.rclone.org/v${RCLONE_RELEASE}/SHA256SUMS"
-          grep "rclone-v${RCLONE_RELEASE}-linux-amd64.zip" SHA256SUMS | sha256sum -c -
-          unzip -q "rclone-v${RCLONE_RELEASE}-linux-amd64.zip"
-          echo "${PWD}/rclone-v${RCLONE_RELEASE}-linux-amd64" >> "${GITHUB_PATH}"
-          "${PWD}/rclone-v${RCLONE_RELEASE}-linux-amd64/rclone" version
+        if: needs.version.outputs.previous_version != ''
+        run: bash .github/ci/install-release-rclone.sh
 
       - name: Resolve textbook source
         id: textbook-mode
         env:
-          PDF_INPUTS_CHANGED: ${{ steps.textbook-inputs.outputs.pdf_inputs_changed }}
-          PDF_INPUTS_REASON: ${{ steps.textbook-inputs.outputs.pdf_inputs_reason }}
+          PREVIOUS_VERSION: ${{ needs.version.outputs.previous_version }}
           RCLONE_CONFIG_R2_TYPE: s3
           RCLONE_CONFIG_R2_PROVIDER: Cloudflare
           RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: |
-          if rclone lsf "r2:${BUCKET}/${object_key}" | grep -q .; then
-            echo "::error::${object_key} は既に存在します。不変 prefix の約束により上書きしません（version を上げてください）"
-            exit 1
-          fi
-          if rclone lsf "r2:${BUCKET}/${textbook_object_key}" | grep -q .; then
-            echo "::error::${textbook_object_key} は既に存在します。不変 prefix の約束により上書きしません（version を上げてください）"
-            exit 1
-          fi
-          mode=build
-          if [ "${PDF_INPUTS_CHANGED}" = "false" ]; then
-            if [ -n "${previous_textbook_object_key:-}" ] && rclone lsl "r2:${BUCKET}/${previous_textbook_object_key}" >/dev/null 2>&1; then
-              mode=copy
-              echo "PDF inputs are unchanged; copying ${previous_textbook_object_key} inside R2"
-            else
-              echo "::warning::前の版の教材 ZIP が R2 に無いため、今回は組み直す"
-            fi
-          else
-            echo "${PDF_INPUTS_REASON}"
-          fi
-          echo "mode=${mode}" >> "$GITHUB_OUTPUT"
+        run: bash .github/ci/plan-textbook-release.sh "$PREVIOUS_VERSION"
 
       # 組版は pdf-book-full.yml と同じ ubuntu-24.04・同じ composite action・同じ入口を使う。
       - name: 組版環境を用意
@@ -266,57 +194,88 @@ jobs:
         if: steps.textbook-mode.outputs.mode == 'build'
         run: bash .github/ci/package-textbook-zip.sh dist/pdf "${TEXTBOOK_ZIP_PATH}"
 
-      # R2 は S3 互換 API。access_key_id / secret_access_key / endpoint を環境変数で渡す。
-      # copyto で指定キーへ新規オブジェクトとして置く（prefix は version ごとに新しい）。
-      - name: Upload sales ZIP to R2
-        env:
-          RCLONE_CONFIG_R2_TYPE: s3
-          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
-          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: |
-          if rclone lsf "r2:${BUCKET}/${object_key}" | grep -q .; then
-            echo "::error::${object_key} は既に存在します。不変 prefix の約束により上書きしません（version を上げてください）"
-            exit 1
-          fi
-          if rclone lsf "r2:${BUCKET}/${textbook_object_key}" | grep -q .; then
-            echo "::error::${textbook_object_key} は既に存在します。不変 prefix の約束により上書きしません（version を上げてください）"
-            exit 1
-          fi
-          rclone copyto -v --stats-one-line "${ZIP_PATH}" "r2:${BUCKET}/${object_key}"
-          rclone lsl "r2:${BUCKET}/${object_key}"
-
-      - name: Upload textbook ZIP to R2
-        env:
-          RCLONE_CONFIG_R2_TYPE: s3
-          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
-          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-          TEXTBOOK_MODE: ${{ steps.textbook-mode.outputs.mode }}
-        run: |
-          if rclone lsf "r2:${BUCKET}/${textbook_object_key}" | grep -q .; then
-            echo "::error::${textbook_object_key} は既に存在します。不変 prefix の約束により上書きしません（version を上げてください）"
-            exit 1
-          fi
-          if [ "${TEXTBOOK_MODE}" = "copy" ]; then
-            rclone copyto "r2:${BUCKET}/${previous_textbook_object_key}" "r2:${BUCKET}/${textbook_object_key}"
-          else
-            rclone copyto -v --stats-one-line "${TEXTBOOK_ZIP_PATH}" "r2:${BUCKET}/${textbook_object_key}"
-          fi
-          rclone lsl "r2:${BUCKET}/${textbook_object_key}"
-          if [ "${TEXTBOOK_MODE}" = "copy" ]; then
-            rclone copyto "r2:${BUCKET}/${textbook_object_key}" "${TEXTBOOK_ZIP_PATH}"
-          fi
-          bash .github/ci/check-textbook-zip.sh "${TEXTBOOK_ZIP_PATH}"
-
-      - name: Upload textbook ZIP artifact
+      - name: Upload built textbook ZIP artifact
+        if: steps.textbook-mode.outputs.mode == 'build'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: task-app-textbook-zip
           path: ${{ env.TEXTBOOK_ZIP_PATH }}
           retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: [version, textbook]
+    # 手動実行では version がスキップされるため、教材ジョブの成功だけを要求する。
+    if: "!cancelled() && needs.textbook.result == 'success'"
+    env:
+      RELEASE_VERSION: ${{ needs.textbook.outputs.version }}
+      TEXTBOOK_MODE: ${{ needs.textbook.outputs.mode }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve object keys
+        run: |
+          prefix="releases/task-app/${RELEASE_VERSION:?}/"
+          {
+            echo "RELEASE_PREFIX=$prefix"
+            echo "object_key=${prefix}${ZIP_NAME}"
+            echo "textbook_object_key=${prefix}${TEXTBOOK_ZIP_NAME}"
+          } >> "$GITHUB_ENV"
+
+      # 販売 ZIP の中身は material-gate.yml と同じ検査で揃える。
+      - name: Build sales ZIP
+        run: |
+          bash scripts/build-zip.sh
+          bash scripts/curriculum-qa/check-sale-package.sh
+          shopt -s nullglob
+          built=(task-app-curriculum-*.zip)
+          if [ "${#built[@]}" -eq 0 ]; then
+            echo "::error::task-app-curriculum-*.zip が見つかりません"
+            exit 1
+          fi
+          cp "${built[0]}" "${ZIP_PATH}"
+          echo "built from ${built[0]} -> ${ZIP_PATH}"
+
+      - name: Upload sales ZIP artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: task-app-zip
+          path: ${{ env.ZIP_PATH }}
+          retention-days: 7
+
+      - name: Download built textbook ZIP
+        if: env.TEXTBOOK_MODE == 'build'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: task-app-textbook-zip
+          path: .
+
+      - name: Install rclone
+        run: bash .github/ci/install-release-rclone.sh
+
+      - name: Publish both ZIPs to R2
+        env:
+          PREVIOUS_VERSION: ${{ needs.version.outputs.previous_version }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: bash .github/ci/publish-release-zips.sh
+
+      - name: Upload copied textbook ZIP artifact
+        if: env.TEXTBOOK_MODE == 'copy'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: task-app-textbook-zip
+          path: ${{ env.TEXTBOOK_ZIP_PATH }}
+          retention-days: 7
+          if-no-files-found: error
 
       # ==== course-library への昇格通知 ====
       # 配置した版を購入者に見せる判断は course-library 側の
@@ -343,7 +302,7 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.dispatch-token.outputs.token }}
           PAT_TOKEN: ${{ secrets.COURSE_LIBRARY_TOKEN }}
-          PAYLOAD_VERSION: ${{ env.release_version }}
+          PAYLOAD_VERSION: ${{ env.RELEASE_VERSION }}
         run: |
           TOKEN="${APP_TOKEN:-$PAT_TOKEN}"
           SHA256="$(sha256sum "${ZIP_PATH}" | cut -d' ' -f1)"
