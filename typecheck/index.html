@@ -152,7 +152,16 @@ runBtn.addEventListener("click", async () => {
     statusEl.textContent = "";
   } catch (e) {
     statusEl.textContent = "";
-    resultEl.innerHTML = `<div class="err"><div class="msg">チェックに失敗しました: ${String(e instanceof Error ? e.message : e)}</div></div>`;
+    resultEl.innerHTML = "";
+    const errBox = document.createElement("div");
+    errBox.className = "err";
+    const msgEl = document.createElement("div");
+    msgEl.className = "msg";
+    // 失敗の文言は textContent で入れる。innerHTML へ文字列のまま埋めると、
+    // エラーの中身に `<` などが混ざった時にタグとして解釈される
+    msgEl.textContent = `チェックに失敗しました: ${String(e instanceof Error ? e.message : e)}`;
+    errBox.appendChild(msgEl);
+    resultEl.appendChild(errBox);
   } finally {
     runBtn.disabled = false;
   }
