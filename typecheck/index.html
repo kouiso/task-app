@@ -108,8 +108,8 @@ const typecheck = async (source) => {
     character: typeof d.startPosition?.character === "number" ? d.startPosition.character + 1 : null,
     message: typeof d.text === "string" && d.text ? d.text : `TS${d.code}`,
   }));
-  api.close();
-  apiPromise = null;
+  // api は閉じずに取っておく。閉めると次の「確認」で 13MB の伸長とコンパイルから
+  // やり直しになり数秒待たされる。ページを閉じれば丸ごと解放されるので持ち越す。
   return shaped;
 };
 
