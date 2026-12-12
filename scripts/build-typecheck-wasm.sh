@@ -30,7 +30,7 @@ curl -fsSL "${TARBALL_URL}" -o "${WORK_DIR}/wasm.tgz"
 tar -xzf "${WORK_DIR}/wasm.tgz" -C "${WORK_DIR}" package/lib/tsc.wasm
 
 mkdir -p "${OUTPUT_DIR}"
-# base64 を1行にすると editor が開いた時に重いので 76 桁で折る。
+# base64 は1行に潰す。読むのはブラウザだけで人が開く物ではないので折らない。
 # 先頭のコメント行で版を示し、上の冪等判定が効くようにする。
 {
   echo "// tsc.wasm ${WASM_PACKAGE_VERSION}（gzip+base64）。scripts/build-typecheck-wasm.sh が生成する。手で編集しない。"
