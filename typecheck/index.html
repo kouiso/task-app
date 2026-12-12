@@ -51,9 +51,9 @@
 </main>
 <script src="./tsc-wasm-data.js"></script>
 <script type="module">
-import { instantiateWasm, WasmTransport } from "https://esm.sh/typescript@7.1.1-rc/wasm";
-import { API } from "https://esm.sh/typescript@7.1.1-rc/sync";
 import { createFileSystemWithLib } from "https://esm.sh/typescript@7.1.1-rc/fs";
+import { API } from "https://esm.sh/typescript@7.1.1-rc/sync";
+import { instantiateWasm, WasmTransport } from "https://esm.sh/typescript@7.1.1-rc/wasm";
 
 const statusEl = document.getElementById("status");
 const resultEl = document.getElementById("result");
@@ -132,7 +132,7 @@ runBtn.addEventListener("click", async () => {
       resultEl.innerHTML = `<div class="ok-box">型エラーは見つかりませんでした（${diags.length === 0 ? "クリーン" : "モジュール解決のエラーのみ"}）。</div>`;
     } else {
       const items = real.map((d) => `<div class="err"><div class="loc">${lineCol(d)} ・ TS${d.code}</div><div class="msg"></div></div>`);
-      resultEl.innerHTML = `<p>${real.length} 件の型エラー:</p>` + items.join("");
+      resultEl.innerHTML = `<p>${real.length} 件の型エラー:</p>${items.join("")}`;
       const msgs = resultEl.querySelectorAll(".msg");
       real.forEach((d, i) => { msgs[i].textContent = d.message; });
     }
@@ -147,7 +147,7 @@ runBtn.addEventListener("click", async () => {
     statusEl.textContent = "";
   } catch (e) {
     statusEl.textContent = "";
-    resultEl.innerHTML = `<div class="err"><div class="msg">チェックに失敗しました: ${String(e && e.message ? e.message : e)}</div></div>`;
+    resultEl.innerHTML = `<div class="err"><div class="msg">チェックに失敗しました: ${String(e instanceof Error ? e.message : e)}</div></div>`;
   } finally {
     runBtn.disabled = false;
   }
