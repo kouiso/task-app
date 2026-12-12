@@ -8,6 +8,10 @@ set -euo pipefail
 
 WASM_PACKAGE_VERSION="7.1.0-dev.20261030.1"
 TARBALL_URL="https://registry.npmjs.org/@typescript/typescript-wasip1-wasm/-/typescript-wasip1-wasm-${WASM_PACKAGE_VERSION}.tgz"
+# npm レジストリのメタデータが示す版ごとの完全性ハッシュ。52MB の実行バイナを
+# 販売用 ZIP へ無検証で入れるわけにいかないので固定して照合する。
+# 版を上げる時はレジストリの dist.integrity を確かめて一緒に更新する。
+WASM_TARBALL_INTEGRITY_SHA512="m3WKNe9Wa0EsTOJXpf1t55hB7TzArcfuiygFi5MgD6EL5xB3eUTN9xNRklv/m0yyXSoVmpqdYNgujjgroCPlNA=="
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # 出力先は第1引数。省略時は typecheck/（ローカルで画面を試す時用）。
@@ -27,6 +31,14 @@ fi
 
 echo "=== tsc.wasm ${WASM_PACKAGE_VERSION} を取得 ==="
 curl -fsSL "${TARBALL_URL}" -o "${WORK_DIR}/wasm.tgz"
+# 完全性の照合。固定した base64 のハッシュを hex へ直し、取得した tarball の
+# sha512（hex）と文字で比べる。od は POSIX なので mac でも CI の ubuntu でも同じ。
+actual_sha512_hex="$(shasum -a 512 "${WORK_DIR}/wasm.tgz" | cut -d' ' -f1)"
+expected_sha512_hex="$(printf '%s' "${WASM_TARBALL_INTEGRITY_SHA512}" | base64 -d | od -A n -t x1 | tr -d ' \n')"
+if [ "${actual_sha512_hex}" != "${expected_sha512_hex}" ]; then
+  echo "エラー: 取得した tarball の sha512 がレジストリの完全性ハッシュと合いません。配線を疑って中止します。" >&2
+  exit 1
+fi
 tar -xzf "${WORK_DIR}/wasm.tgz" -C "${WORK_DIR}" package/lib/tsc.wasm
 
 mkdir -p "${OUTPUT_DIR}"
