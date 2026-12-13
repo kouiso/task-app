@@ -2,13 +2,7 @@
 set -euo pipefail
 
 dest="r2:${BUCKET}/${RELEASE_PREFIX:?}"
-existing=$(rclone lsf --files-only "$dest")
-for name in "$ZIP_NAME" "$TEXTBOOK_ZIP_NAME"; do
-  if grep -Fxq -- "$name" <<< "$existing"; then
-    echo "::error::${dest}${name} は既に存在します。不変 prefix の約束により上書きしません（version を上げてください）"
-    exit 1
-  fi
-done
+bash "$(dirname "$0")/check-release-prefix.sh"
 
 case "$TEXTBOOK_MODE" in
   build) textbook_source="$TEXTBOOK_ZIP_PATH" ;;

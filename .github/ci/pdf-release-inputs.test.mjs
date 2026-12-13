@@ -256,14 +256,20 @@ test('R2 の読み取りに失敗したら前の版がないと見なさず停�
   });
 });
 
+function workflowJobs() {
+  const [textbook, rest] = workflow.split('\n  textbook:\n')[1].split('\n  sales:\n');
+  const [sales, deploy] = (rest ?? '').split('\n  deploy:\n');
+  return { textbook, sales: sales ?? '', deploy: deploy ?? '' };
+}
+
 test('組版を教材ジョブで検査してから配布し、配置成功後に通知する', () => {
-  const [textbook, deploy] = workflow.split('\n  textbook:\n')[1].split('\n  deploy:\n');
+  const { textbook, deploy } = workflowJobs();
   assert.match(textbook, /runs-on: ubuntu-24\.04/);
   assert.match(
     textbook,
     /plan-textbook-release\.sh[\s\S]+pdf-book-env[\s\S]+pdf-full-build[\s\S]+pdf-full-verify[\s\S]+package-textbook-zip\.sh[\s\S]+name: task-app-textbook-zip/,
   );
-  assert.match(deploy, /needs: \[version, textbook\]/);
+  assert.match(deploy, /needs: \[version, textbook, sales\]/);
   assert.match(
     deploy,
     /download-artifact@[\s\S]+publish-release-zips\.sh[\s\S]+Notify course-library/,
@@ -273,5 +279,35 @@ test('組版を教材ジョブで検査してから配布し、配置成功後�
   assert.match(
     full,
     /pdf-full-verify[\s\S]+package-textbook-zip\.sh[\s\S]+name: task-app-textbook-zip/,
+  );
+});
+
+test('配置済みの版は rclone を入れた直後、組版より前に止める', () => {
+  const { textbook } = workflowJobs();
+  // 手動実行では前の版が空なので、rclone の導入を前の版の有無で飛ばさない
+  assert.match(
+    textbook,
+    /- name: Install rclone\n\s+run: bash \.github\/ci\/install-release-rclone\.sh/,
+  );
+  assert.match(
+    textbook,
+    /install-release-rclone\.sh[\s\S]+RELEASE_PREFIX: releases\/task-app\/\$\{\{ steps\.release\.outputs\.version \}\}\/[\s\S]+check-release-prefix\.sh[\s\S]+plan-textbook-release\.sh[\s\S]+pdf-book-env/,
+  );
+});
+
+test('販売 ZIP は教材ジョブと別に組み、教材が落ちても artifact を残す', () => {
+  const { textbook, sales, deploy } = workflowJobs();
+  assert.match(sales, /needs: \[version\]/);
+  assert.doesNotMatch(sales, /needs\.textbook/);
+  assert.match(
+    sales,
+    /build-zip\.sh[\s\S]+check-sale-package\.sh[\s\S]+upload-artifact@[\s\S]+name: task-app-zip/,
+  );
+  assert.doesNotMatch(textbook, /build-zip\.sh/);
+  assert.doesNotMatch(deploy, /build-zip\.sh/);
+  assert.match(deploy, /needs\.sales\.result == 'success'/);
+  assert.match(
+    deploy,
+    /download-artifact@[\s\S]+name: task-app-zip[\s\S]+publish-release-zips\.sh/,
   );
 });

@@ -8,6 +8,7 @@ import test from 'node:test';
 const packager = resolve('.github/ci/package-textbook-zip.sh');
 const checker = resolve('.github/ci/check-textbook-zip.sh');
 const publisher = resolve('.github/ci/publish-release-zips.sh');
+const prefixChecker = resolve('.github/ci/check-release-prefix.sh');
 
 function run(command, args, cwd) {
   return spawnSync(command, args, { cwd, encoding: 'utf8' });
@@ -194,4 +195,59 @@ test('配置先に両方の ZIP が見えなければ成功を返さない', () 
   assert.notEqual(result.status, 0);
   assert.match(result.stdout, /配置先に .*task-app-textbook\.zip が見つかりません/);
   assert.equal(result.calls.at(-1), listDestination);
+});
+
+// 組版の前に呼ぶ確認。前の版が無い手動実行でも配置済みの版で止まる事を、R2 を偽の rclone で試す。
+function checkPrefix({ existing = '', listStatus = 0 } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'release-prefix-'));
+  try {
+    const fakeBin = join(root, 'bin');
+    mkdirSync(fakeBin);
+    writeFileSync(
+      join(fakeBin, 'rclone'),
+      `#!/usr/bin/env bash
+set -eu
+printf '%s\\n' "$*" >> calls
+printf '%s\\n' "$FAKE_EXISTING"
+exit "$FAKE_LIST_STATUS"
+`,
+      { mode: 0o700 },
+    );
+    const result = spawnSync('bash', [prefixChecker], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${fakeBin}:${process.env.PATH}`,
+        BUCKET: 'test-bucket',
+        RELEASE_PREFIX: 'releases/task-app/1.2.5/',
+        ZIP_NAME: salesName,
+        TEXTBOOK_ZIP_NAME: textbookName,
+        FAKE_EXISTING: existing,
+        FAKE_LIST_STATUS: String(listStatus),
+      },
+    });
+    return { ...result, calls: readFileSync(join(root, 'calls'), 'utf8').trim().split('\n') };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('組版前の確認は空の版の置き場なら通す', () => {
+  const result = checkPrefix({ existing: 'unrelated.txt' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.calls, [listDestination]);
+});
+
+for (const existing of [salesName, textbookName]) {
+  test(`組版前の確認は ${existing} がある版で止める`, () => {
+    const result = checkPrefix({ existing });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stdout, /既に存在します/);
+  });
+}
+
+test('組版前の確認は R2 の読み取りに失敗したら止める', () => {
+  const result = checkPrefix({ listStatus: 1 });
+  assert.notEqual(result.status, 0);
 });
