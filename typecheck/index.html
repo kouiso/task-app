@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>写経の型チェック（実験）</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; margin: 0; background: #faf9f7; color: #1c1c1e; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 8px 0 4px; }
+  .note { font-size: 13px; color: #666; line-height: 1.6; }
+  .badge { display: inline-block; font-size: 11px; background: #f0e8d8; border-radius: 4px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+  textarea { width: 100%; box-sizing: border-box; height: 260px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; padding: 10px; border: 1px solid #d4d4d0; border-radius: 8px; background: #fff; margin-top: 16px; }
+  button { margin-top: 12px; font-size: 15px; padding: 10px 28px; border: 0; border-radius: 8px; background: #1c1c1e; color: #fff; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: wait; }
+  #status { font-size: 13px; color: #666; margin-top: 10px; min-height: 1.4em; }
+  #result { margin-top: 18px; font-size: 14px; }
+  .err { background: #fff; border: 1px solid #e5e5e0; border-left: 4px solid #c4453c; border-radius: 6px; padding: 10px 12px; margin: 8px 0; }
+  .err .loc { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #888; }
+  .err .msg { margin-top: 4px; white-space: pre-wrap; }
+  .ok-box { background: #eef6ee; border: 1px solid #cfdfc9; border-radius: 6px; padding: 12px; margin-top: 8px; }
+  details { margin-top: 20px; font-size: 13px; color: #555; }
+  code { background: #f0efe9; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>写経の型チェック<span class="badge">実験（おまけ）</span></h1>
+  <p class="note">
+    写経した TypeScript をブラウザだけで型チェックします。Node は要りません。
+    判定には TypeScript 7.1（WebAssembly 版・実験的）を使います。教材の必須手順ではありません。
+  </p>
+  <details>
+    <summary>しくみと限界</summary>
+    <p>
+      コンパイラ本体（tsc.wasm・約13MBに圧縮したもの）は同じフォルダの <code>tsc-wasm-data.js</code> から読みます。
+      初回の読み込みに数十秒かかることがあります。
+    </p>
+    <p>
+      コンパイラを動かす土台の小さなプログラムは esm.sh から読むので、使う時はネットにつながっている必要があります
+      （file:// のページからは同じフォルダの module は読めない決まりなので、CDN 経由にしています）。
+      写経したコードそのものが外へ送られることはありません。判定は全部ブラウザの中で行います。
+    </p>
+    <p>
+      限界: <code>next</code> や <code>react</code> など外部パッケージを import する文は、ブラウザの中ではパッケージ本体を解決できません。
+      「モジュールが見つかりません」系のエラー（TS2307）は写経環境では当然出るものなので、結果では薄く畳んで表示します。
+      写したコードそのものの型の誤り（TS2322 など）が本題です。
+    </p>
+  </details>
+  <textarea id="src" spellcheck="false" placeholder="ここに写経した TypeScript を貼る"></textarea>
+  <br>
+  <button id="run" type="button">確認</button>
+  <div id="status" role="status"></div>
+  <div id="result"></div>
+</main>
+<script src="./tsc-wasm-data.js"></script>
+<script type="module">
+import { createFileSystemWithLib } from "https://esm.sh/typescript@7.1.1-rc/fs";
+import { API } from "https://esm.sh/typescript@7.1.1-rc/sync";
+import { instantiateWasm, WasmTransport } from "https://esm.sh/typescript@7.1.1-rc/wasm";
+
+const statusEl = document.getElementById("status");
+const resultEl = document.getElementById("result");
+const runBtn = document.getElementById("run");
+const srcEl = document.getElementById("src");
+
+// es2026 = ESNext 相当。enum の数値に依存したくないので lib 指定で揃える。
+const compilerOptions = { strict: true, noEmit: true, target: 99, lib: ["es2026", "dom"] };
+
+const gunzip = async (bytes) => {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+};
+
+const decodeBase64 = (text) => {
+  const bin = atob(text);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+};
+
+let apiPromise = null;
+// wasm の初期化は1回だけ。2回目以降の確認は判定だけなので速い。
+const loadApi = async () => {
+  if (!window.TSC_WASM_GZIP_BASE64) throw new Error("tsc-wasm-data.js が読めません。index.html と同じフォルダに置いてください。");
+  statusEl.textContent = "コンパイラを展開しています（初回だけ時間がかかります）…";
+  const gz = decodeBase64(window.TSC_WASM_GZIP_BASE64);
+  const wasmBytes = await gunzip(gz);
+  const mod = await WebAssembly.compile(wasmBytes);
+  const instance = await instantiateWasm(mod);
+  return new API({ transport: new WasmTransport({ instance }) });
+};
+const getApi = () => {
+  apiPromise = apiPromise ?? loadApi();
+  return apiPromise;
+};
+
+const typecheck = async (source) => {
+  const api = await getApi();
+  const fileSystem = createFileSystemWithLib([["/project/main.ts", source]]);
+  const snapshot = api.createSnapshot({
+    fileSystem,
+    createPrograms: [{ rootFiles: ["/project/main.ts"], compilerOptions }],
+  });
+  const project = [...snapshot.projectMap.values()][0];
+  const program = project.program;
+  const diags = [...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics()];
+  // 診断の形は wasm の応答そのもの: text が本文、startPosition は 0 始まりの行と桁。
+  const shaped = diags.map((d) => ({
+    code: d.code,
+    line: typeof d.startPosition?.line === "number" ? d.startPosition.line + 1 : null,
+    character: typeof d.startPosition?.character === "number" ? d.startPosition.character + 1 : null,
+    message: typeof d.text === "string" && d.text ? d.text : `TS${d.code}`,
+  }));
+  // api は閉じずに取っておく。閉めると次の「確認」で 13MB の伸長とコンパイルから
+  // やり直しになり数秒待たされる。ページを閉じれば丸ごと解放されるので持ち越す。
+  return shaped;
+};
+
+const lineCol = (d) => (d.line === null ? "" : `${d.line} 行目 ${d.character} 文字目`);
+
+runBtn.addEventListener("click", async () => {
+  const source = srcEl.value;
+  resultEl.innerHTML = "";
+  if (!source.trim()) {
+    resultEl.innerHTML = '<div class="err"><div class="msg">貼り付けたコードがありません。</div></div>';
+    return;
+  }
+  runBtn.disabled = true;
+  statusEl.textContent = "型を調べています…";
+  try {
+    const diags = await typecheck(source);
+    const real = diags.filter((d) => d.code !== 2307);
+    const moduleOnly = diags.filter((d) => d.code === 2307);
+    if (real.length === 0) {
+      resultEl.innerHTML = `<div class="ok-box">型エラーは見つかりませんでした（${diags.length === 0 ? "クリーン" : "モジュール解決のエラーのみ"}）。</div>`;
+    } else {
+      const items = real.map((d) => `<div class="err"><div class="loc">${lineCol(d)} ・ TS${d.code}</div><div class="msg"></div></div>`);
+      resultEl.innerHTML = `<p>${real.length} 件の型エラー:</p>${items.join("")}`;
+      const msgs = resultEl.querySelectorAll(".msg");
+      real.forEach((d, i) => { msgs[i].textContent = d.message; });
+    }
+    if (moduleOnly.length > 0) {
+      const det = document.createElement("details");
+      det.innerHTML = `<summary>モジュール解決のエラー（${moduleOnly.length} 件・写経環境では当然出るもの）</summary>` +
+        moduleOnly.map((d) => `<div class="err" style="border-left-color:#c9c9c4"><div class="loc">${lineCol(d)} ・ TS${d.code}</div><div class="msg"></div></div>`).join("");
+      resultEl.appendChild(det);
+      const msgs = det.querySelectorAll(".msg");
+      moduleOnly.forEach((d, i) => { msgs[i].textContent = d.message; });
+    }
+    statusEl.textContent = "";
+  } catch (e) {
+    statusEl.textContent = "";
+    resultEl.innerHTML = "";
+    const errBox = document.createElement("div");
+    errBox.className = "err";
+    const msgEl = document.createElement("div");
+    msgEl.className = "msg";
+    // 失敗の文言は textContent で入れる。innerHTML へ文字列のまま埋めると、
+    // エラーの中身に `<` などが混ざった時にタグとして解釈される
+    msgEl.textContent = `チェックに失敗しました: ${String(e instanceof Error ? e.message : e)}`;
+    errBox.appendChild(msgEl);
+    resultEl.appendChild(errBox);
+  } finally {
+    runBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

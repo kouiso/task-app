@@ -119,6 +119,14 @@ for directory in "${support_directories[@]}"; do
   fi
 done
 
+# ---- 写経の型チェック画面（#816・実験のおまけ） ----
+# tsc.wasm は 52MB で jsdelivr の上限を超えるので CDN 配信できず、gzip+base64 の
+# JS として ZIP にだけ同梱する。生成物はリポジトリに入れない（差分が読めなくなるので）。
+reject_source_symlinks "typecheck/index.html"
+mkdir -p "${BUILD_DIR}/typecheck"
+cp -p "${PROJECT_ROOT}/typecheck/index.html" "${BUILD_DIR}/typecheck/index.html"
+bash "${PROJECT_ROOT}/scripts/build-typecheck-wasm.sh" "${BUILD_DIR}/typecheck"
+
 # ---- ZIP 作成 ----
 # 既存の販売用 ZIP は、新しい候補が検査に通るまで残す。途中で必要ファイルが
 # 欠けたり割り込まれたりしても、直前の正常な成果物を失わないためである。

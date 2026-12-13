@@ -150,3 +150,8 @@ material/pdf/
 # Claude Codeツール実行時の一時状態（各自の手元だけで生成される、履歴に残す意味がない）
 .omc/
 .env*
+
+# build-typecheck-wasm.sh が ZIP ビルドのたび生成する 17MB の生成物（履歴に残すと差分が読めなくなる）
+typecheck/tsc-wasm-data.js
+typecheck/TSC-WASM-LICENSE
+typecheck/TSC-WASM-NOTICE.txt
