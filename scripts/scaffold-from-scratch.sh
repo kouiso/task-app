@@ -58,7 +58,7 @@ DEV_DEPS=(
   @testing-library/jest-dom@^6.6.3
   jsdom@^26.0.0
   @types/bcryptjs@^2.4.6
-  @types/node@^22
+  @types/node@^26
   @types/react@^18.3.12
   @types/react-dom@^18.3.1
   tsx@^4.19.0
@@ -84,7 +84,7 @@ version_major() {
 }
 
 check_node() {
-  require_command "node" "Node.js が見つかりません。Node.js 22 系を入れてから再実行してください: https://nodejs.org/"
+  require_command "node" "Node.js が見つかりません。Node.js 26 系を入れてから再実行してください: https://nodejs.org/"
   local node_version
   if ! node_version="$(node -v 2>&1)"; then
     print_error "Node.js の確認に失敗しました: ${node_version}"
@@ -95,18 +95,23 @@ check_node() {
   fi
   local major
   major="$(version_major "$node_version")"
-  if [ "${major:-0}" -ne 22 ]; then
-    print_error "Node.js ${node_version} は非対応です。Node.js 22 系が必要です: https://nodejs.org/"
+  if [[ "$major" != 26 ]]; then
+    print_error "Node.js ${node_version} は非対応です。Node.js 26 系が必要です: https://nodejs.org/"
     exit 1
   fi
 }
 
 check_npm() {
-  require_command "npm" "npm が見つかりません。Node.js 22 系と一緒に npm 10 系を入れてください: https://nodejs.org/"
+  require_command "npm" "npm が見つかりません。Node.js 26 系と一緒に npm 11 系を入れてください: https://nodejs.org/"
+  local npm_version
+  if ! npm_version="$(npm -v 2>&1)"; then
+    print_error "npm の確認に失敗しました: ${npm_version}"
+    exit 1
+  fi
   local major
-  major="$(version_major "$(npm -v)")"
-  if [ "${major:-0}" -ne 10 ]; then
-    print_error "npm $(npm -v) は非対応です。npm 10 系が必要です。Node.js の更新後に再実行してください。"
+  major="$(version_major "$npm_version")"
+  if [[ "$major" != 11 ]]; then
+    print_error "npm ${npm_version} は非対応です。npm 11 系が必要です。Node.js の更新後に再実行してください。"
     exit 1
   fi
 }
@@ -363,7 +368,7 @@ EOF
 configure_package_json() {
   npm pkg set \
     name="task-app" \
-    engines.node="22.x" \
+    engines.node="26.x" \
     scripts.dev="next dev" \
     scripts.build="prisma generate && next build" \
     scripts.vercel-build="prisma generate && next build" \

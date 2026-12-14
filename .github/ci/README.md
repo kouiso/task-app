@@ -17,7 +17,7 @@ ANALYZE/Lighthouse performance variant. Each command failure stops later
 families and preserves its status. The existing material-corpus phase still
 collects all its checker failures before returning failure.
 
-Prepare a complete checkout, Node 22, installed project dependencies, Firebase
+Prepare a complete checkout, Node 26, installed project dependencies, Firebase
 `.env`, the existing application test database on 5432, and the snapshot
 Postgres database `taskapp` on 25532 (`user`/`password`). Full mode also needs
 Bash, GNU findutils/coreutils (`md5sum`, `xargs -r`, `seq`), Python, Make, zip,

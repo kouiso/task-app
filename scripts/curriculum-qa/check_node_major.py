@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+
+import json
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+MAJOR = r"(0|[1-9][0-9]*)"
+DOCKERFILES = (".devcontainer/Dockerfile", ".docker/Dockerfile", ".docker/backend/Dockerfile")
+
+
+def single_match(pattern: str, source: str) -> str:
+    matches = re.findall(pattern, source, re.MULTILINE)
+    if len(matches) != 1:
+        raise ValueError("バージョン指定を1つに特定できません")
+    return matches[0]
+
+
+def parse_version(value: str, pattern: str) -> str:
+    match = re.fullmatch(pattern, value)
+    if match is None:
+        raise ValueError("メジャーバージョンを1つに特定できません")
+    return match[1]
+
+
+def node_version(source: str) -> str:
+    return parse_version(source.strip(), MAJOR)
+
+
+def engines_node(source: str) -> str:
+    return parse_version(json.loads(source)["engines"]["node"], rf"{MAJOR}\.x")
+
+
+def mise_node(source: str) -> str:
+    # Ubuntu 22.04 標準の Python 3.10 でも検査できるように tomllib は使わない。
+    tools = single_match(r"^[ \t]*\[tools\][ \t]*(?:#[^\n]*)?$((?:\n(?![ \t]*\[)[^\n]*)*)", source)
+    value = single_match(r'^[ \t]*node[ \t]*=[ \t]*"([^"]*)"[ \t]*(?:#.*)?$', tools)
+    return parse_version(value, rf"{MAJOR}\.[0-9]+\.[0-9]+")
+
+
+def docker_node(source: str) -> str:
+    tags = re.findall(
+        r"^[ \t]*FROM[ \t]+(?:--platform=\S+[ \t]+)?node:([^ \t\n]+)",
+        source,
+        re.MULTILINE | re.IGNORECASE,
+    )
+    if not tags:
+        raise ValueError("FROM node: のタグがありません")
+    majors = {parse_version(tag, rf"{MAJOR}(?:\.[0-9]+){{0,2}}(?:-[\w.-]+)?") for tag in tags}
+    if len(majors) != 1:
+        raise ValueError(f"FROM node: のメジャーバージョンが混在しています ({', '.join(sorted(majors))})")
+    return majors.pop()
+
+
+def perf_node(source: str) -> str:
+    value = single_match(r"^[ \t]*node-version:[ \t]*([^ \t\n#]+)[ \t]*(?:#.*)?$", source)
+    if value.startswith(("'", '"')) and value.endswith(value[0]):
+        value = value[1:-1]
+    return parse_version(value, MAJOR)
+
+
+def main(repo_root: Path = REPO_ROOT) -> int:
+    readers = {
+        ".node-version": node_version,
+        "package.json": engines_node,
+        ".mise.toml": mise_node,
+        **dict.fromkeys(DOCKERFILES, docker_node),
+        ".github/workflows/perf.yml": perf_node,
+    }
+    majors: dict[str, str] = {}
+    for path, reader in readers.items():
+        try:
+            majors[path] = reader((repo_root / path).read_text(encoding="utf-8"))
+        except OSError:
+            print(f"{path}: ファイルを読み込めません", file=sys.stderr)
+        except (UnicodeError, KeyError, TypeError, json.JSONDecodeError):
+            print(f"{path}: バージョン指定を読み取れません", file=sys.stderr)
+        except ValueError as error:
+            print(f"{path}: {error}", file=sys.stderr)
+
+    if len(set(majors.values())) > 1:
+        print("Node.js のメジャーバージョンが一致しません。", file=sys.stderr)
+        for path, major in majors.items():
+            print(f"{path}: {major}", file=sys.stderr)
+        return 1
+    if len(majors) != len(readers):
+        return 1
+    print(f"Node.js のメジャーバージョンは全 {len(majors)} ファイルで {majors['.node-version']} です。")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

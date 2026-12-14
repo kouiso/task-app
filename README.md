@@ -25,8 +25,8 @@
 | ツール | バージョン | 確認コマンド |
 |--------|-----------|------------|
 | OS | macOS 13+ / Ubuntu 22.04 / Windows 11 (WSL2) | `sw_vers` / `lsb_release -a` |
-| Node.js | 22.x | `node -v` |
-| npm | 10.x | `npm -v` |
+| Node.js | 26.x | `node -v` |
+| npm | 11.x | `npm -v` |
 | Docker runtime | Docker Desktop / OrbStack / Docker Engine | `docker -v` |
 | Docker Compose | v2 系（`docker compose` が使えること） | `docker compose version` |
 | エディタ | VS Code 推奨 | — |
