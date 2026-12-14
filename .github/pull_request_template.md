@@ -1,9 +1,12 @@
-## Issue リンク / Link to Issue
+## 関連Issue / Link to Issue
 <!-- Issue へのリンク（あれば）を記載します。#のあとにissue番号を記載 -->
 close #
 
 ### 概要
 
+
+### 変更内容
+-
 
 ### 見て欲しいポイント
 - [ ]
