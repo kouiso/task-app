@@ -2,7 +2,7 @@
 
 Next.js 15 タスク管理アプリ。30日間ハンズオン型プログラミング教材として販売予定。
 
-- **本番**: https://task-app-pink-psi.vercel.app (Vercel)
+- **本番**: なし。以前の Vercel のデモ（https://task-app-pink-psi.vercel.app）は、2026-12-14 に確かめた時点で `DEPLOYMENT_NOT_FOUND`（404）を返す。購入者への配布は course-library が担う
 - **ステージング**: Vercel Preview Deployment（PR ごと自動生成）
 
 > ⚠️ `.gemini/styleguide.md` はこのファイルから `scripts/sync-ai-rules.sh` で自動生成される。直接編集禁止。
