@@ -15,7 +15,7 @@ env:
 
 jobs:
   deploy:
-    # This repository currently deploys production through Vercel. Keep the
+    # This repository currently has no production deployment. Keep the
     # legacy GCP preview path explicitly opt-in so missing WIF configuration
     # does not turn every pull request red.
     if: ${{ vars.ENABLE_GCP_PR_PREVIEW == 'true' }}
