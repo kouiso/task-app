@@ -77,10 +77,17 @@ def scaffold_versions(source: str) -> tuple[str, str]:
     mismatched = [name for name, value in node_pins.items() if value != node_major]
     if mismatched:
         raise ValueError(f"scaffold 内の Node.js 指定が一致しません ({', '.join(mismatched)})")
-    npm_major = single_match(
-        r'if \[\[ "\$major" != (\d+) \]\]; then\n\s*print_error "npm',
-        source,
-    )
+    npm_pins = {
+        "npm gate": single_match(
+            r'if \[\[ "\$major" != (\d+) \]\]; then\n\s*print_error "npm',
+            source,
+        ),
+        "engines.npm": single_match(r'engines\.npm="(\d+)\.x"', source),
+    }
+    npm_major = npm_pins["npm gate"]
+    mismatched_npm = [name for name, value in npm_pins.items() if value != npm_major]
+    if mismatched_npm:
+        raise ValueError(f"scaffold 内の npm 指定が一致しません ({', '.join(mismatched_npm)})")
     return node_major, npm_major
 
 

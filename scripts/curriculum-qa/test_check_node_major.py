@@ -26,6 +26,7 @@ SCAFFOLD_VERSION_LINES = {
     "npm gate": (r'if \[\[ "\$major" != (\d+) \]\]; then\n\s*print_error "npm', "npm 11 系が必要です"),
     "@types/node": (r"@types/node@\^(\d+)", "@types/node@^26"),
     "engines.node": (r'engines\.node="(\d+)\.x"', 'engines.node="26.x"'),
+    "engines.npm": (r'engines\.npm="(\d+)\.x"', 'engines.npm="11.x"'),
 }
 
 
