@@ -135,7 +135,20 @@ class NodeMajorTest(unittest.TestCase):
 
             code, output = self.check(root)
             self.assertNotEqual(code, 0)
-            self.assertIn("package.json:", output)
+            self.assertIn("package.json: メジャーバージョンを1つに特定できません", output)
+            self.assertNotIn(f"{SCAFFOLD_PATH}: メジャーバージョンを1つに特定できません", output)
+
+    def test_package_npm_missing_names_package_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.copy_inputs(root)
+            (root / "package.json").write_text(
+                '{"engines": {"node": "26.x"}}', encoding="utf-8"
+            )
+
+            code, output = self.check(root)
+            self.assertNotEqual(code, 0)
+            self.assertIn("package.json: バージョン指定を読み取れません", output)
             self.assertNotIn(f"{SCAFFOLD_PATH}: バージョン指定を読み取れません", output)
 
     def test_missing_or_invalid_version_fails(self) -> None:
