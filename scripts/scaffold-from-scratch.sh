@@ -369,6 +369,7 @@ configure_package_json() {
   npm pkg set \
     name="task-app" \
     engines.node="26.x" \
+    engines.npm="11.x" \
     scripts.dev="next dev" \
     scripts.build="prisma generate && next build" \
     scripts.vercel-build="prisma generate && next build" \

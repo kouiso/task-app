@@ -32,6 +32,10 @@ def engines_node(source: str) -> str:
     return parse_version(json.loads(source)["engines"]["node"], rf"{MAJOR}\.x")
 
 
+def engines_npm(source: str) -> str:
+    return parse_version(json.loads(source)["engines"]["npm"], rf"{MAJOR}\.x")
+
+
 def mise_node(source: str) -> str:
     # Ubuntu 22.04 標準の Python 3.10 でも検査できるように tomllib は使わない。
     tools = single_match(r"^[ \t]*\[tools\][ \t]*(?:#[^\n]*)?$((?:\n(?![ \t]*\[)[^\n]*)*)", source)
@@ -60,6 +64,26 @@ def perf_node(source: str) -> str:
     return parse_version(value, MAJOR)
 
 
+def scaffold_versions(source: str) -> tuple[str, str]:
+    node_pins = {
+        "node gate": single_match(
+            r'if \[\[ "\$major" != (\d+) \]\]; then\n\s*print_error "Node\.js',
+            source,
+        ),
+        "@types/node": single_match(r"@types/node@\^(\d+)", source),
+        "engines.node": single_match(r'engines\.node="(\d+)\.x"', source),
+    }
+    node_major = node_pins["node gate"]
+    mismatched = [name for name, value in node_pins.items() if value != node_major]
+    if mismatched:
+        raise ValueError(f"scaffold 内の Node.js 指定が一致しません ({', '.join(mismatched)})")
+    npm_major = single_match(
+        r'if \[\[ "\$major" != (\d+) \]\]; then\n\s*print_error "npm',
+        source,
+    )
+    return node_major, npm_major
+
+
 def main(repo_root: Path = REPO_ROOT) -> int:
     readers = {
         ".node-version": node_version,
@@ -86,7 +110,34 @@ def main(repo_root: Path = REPO_ROOT) -> int:
         return 1
     if len(majors) != len(readers):
         return 1
-    print(f"Node.js のメジャーバージョンは全 {len(majors)} ファイルで {majors['.node-version']} です。")
+
+    scaffold_path = "scripts/scaffold-from-scratch.sh"
+    try:
+        scaffold_source = (repo_root / scaffold_path).read_text(encoding="utf-8")
+        scaffold_node, scaffold_npm = scaffold_versions(scaffold_source)
+        expected_npm = engines_npm((repo_root / "package.json").read_text(encoding="utf-8"))
+    except OSError:
+        print(f"{scaffold_path}: ファイルを読み込めません", file=sys.stderr)
+        return 1
+    except (UnicodeError, KeyError, TypeError, json.JSONDecodeError):
+        print(f"{scaffold_path}: バージョン指定を読み取れません", file=sys.stderr)
+        return 1
+    except ValueError as error:
+        print(f"{scaffold_path}: {error}", file=sys.stderr)
+        return 1
+
+    root_node = majors[".node-version"]
+    failed = False
+    if scaffold_node != root_node:
+        print(f"{scaffold_path}: Node.js は {scaffold_node}、.node-version は {root_node} です。", file=sys.stderr)
+        failed = True
+    if scaffold_npm != expected_npm:
+        print(f"{scaffold_path}: npm は {scaffold_npm}、package.json の engines.npm は {expected_npm} です。", file=sys.stderr)
+        failed = True
+    if failed:
+        return 1
+
+    print(f"Node.js のメジャーバージョンは全 {len(majors)} ファイルと scaffold で {root_node} です。")
     return 0
 
 

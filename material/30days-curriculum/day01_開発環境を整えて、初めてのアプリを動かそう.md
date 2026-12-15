@@ -97,6 +97,25 @@ sudo apt-get install -y nodejs libatomic1
 
 1行目は Node.js 26 の配布元を登録します。2行目で Node.js 本体と起動時に必要な `libatomic1`（補助ライブラリ）を入れます。`sudo` の実行時にパソコンのパスワード入力を求められることがあります。
 
+### Node.js の番号が変わらないとき
+
+インストール後も `node -v` が `v22.` のままのときは、nvm などの切り替えツールが古い Node.js を選んでいます。次のコマンドで、ターミナルが使っている Node.js と npm の場所を確かめます。
+
+```bash
+command -v node
+command -v npm
+```
+
+表示に `.nvm` が含まれる場合は nvm が優先されています。次を1行ずつ実行して Node.js 26 を選びます。
+
+```bash
+nvm install 26.15.0
+nvm use 26.15.0
+nvm alias default 26.15.0
+```
+
+`nvm use` は今開いているターミナルだけを切り替えます。`nvm alias default` を付けるのは、次に開くターミナルでも同じ Node.js を使うためです。最後にターミナルを開き直し、`node -v` が `v26.` で始まり `npm -v` が `11.` で始まることを確かめます。
+
 ### Docker をインストールする
 
 PostgreSQL（データベース）は Docker の上で動かします。Docker 本体が無い場合は先にインストールします。

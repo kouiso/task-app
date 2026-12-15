@@ -82,10 +82,11 @@ npm --version
 
 **確認方法**:
 1. バージョン番号が `11.` で始まれば成功
+2. `command -v npm` を実行し、npm の実行パスを確認します。nvm を使っている場合は `v26.15.0` を含むパス、macOS の `.pkg` で入れた場合は `/usr/local/bin/npm`、Ubuntu の NodeSource で入れた場合は `/usr/bin/npm` が目安です。
 
 **よくあるエラー**:
 - エラー: バージョンが `11.` で始まらない
-  - 解決: Node.js 26.15.0 を使う設定に戻します。このバージョンには npm 11 が同梱されています。
+  - 解決: `command -v npm` が Node.js 26 の場所を指しているか確認します。nvm を使っている場合は `nvm install 26.15.0`、`nvm use 26.15.0`、`nvm alias default 26.15.0` を実行し、ターミナルを開き直します。npm 11 は Node.js 26.15.0 に同梱されています。
 
 ---
 
