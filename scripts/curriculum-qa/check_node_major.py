@@ -122,7 +122,6 @@ def main(repo_root: Path = REPO_ROOT) -> int:
     try:
         scaffold_source = (repo_root / scaffold_path).read_text(encoding="utf-8")
         scaffold_node, scaffold_npm = scaffold_versions(scaffold_source)
-        expected_npm = engines_npm((repo_root / "package.json").read_text(encoding="utf-8"))
     except OSError:
         print(f"{scaffold_path}: ファイルを読み込めません", file=sys.stderr)
         return 1
@@ -131,6 +130,19 @@ def main(repo_root: Path = REPO_ROOT) -> int:
         return 1
     except ValueError as error:
         print(f"{scaffold_path}: {error}", file=sys.stderr)
+        return 1
+
+    package_path = "package.json"
+    try:
+        expected_npm = engines_npm((repo_root / package_path).read_text(encoding="utf-8"))
+    except OSError:
+        print(f"{package_path}: ファイルを読み込めません", file=sys.stderr)
+        return 1
+    except (UnicodeError, KeyError, TypeError, json.JSONDecodeError):
+        print(f"{package_path}: バージョン指定を読み取れません", file=sys.stderr)
+        return 1
+    except ValueError as error:
+        print(f"{package_path}: {error}", file=sys.stderr)
         return 1
 
     root_node = majors[".node-version"]

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import io
+import json
 import re
 import shutil
 import tempfile
@@ -85,6 +86,57 @@ class NodeMajorTest(unittest.TestCase):
                 code, output = self.check(root)
                 self.assertNotEqual(code, 0)
                 self.assertIn(f"{SCAFFOLD_PATH}:", output)
+
+    def test_scaffold_node_pins_together_can_cause_a_cross_file_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.copy_inputs(root)
+            fixture = root / SCAFFOLD_PATH
+            contents = fixture.read_text(encoding="utf-8")
+            root_major = int((root / ".node-version").read_text(encoding="utf-8").strip())
+            other_major = root_major + 2
+            for name in ("node gate", "@types/node", "engines.node"):
+                pattern, _ = SCAFFOLD_VERSION_LINES[name]
+                match = re.search(pattern, contents, re.MULTILINE)
+                self.assertIsNotNone(match)
+                start, end = match.span(1)
+                contents = f"{contents[:start]}{other_major}{contents[end:]}"
+            fixture.write_text(contents, encoding="utf-8")
+
+            code, output = self.check(root)
+            self.assertNotEqual(code, 0)
+            self.assertIn(f"{SCAFFOLD_PATH}: Node.js は {other_major}、.node-version は {root_major} です。", output)
+
+    def test_package_npm_can_cause_a_cross_file_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.copy_inputs(root)
+            package_path = root / "package.json"
+            package = json.loads(package_path.read_text(encoding="utf-8"))
+            scaffold_npm = int(package["engines"]["npm"].split(".", maxsplit=1)[0])
+            other_npm = scaffold_npm + 2
+            package["engines"]["npm"] = f"{other_npm}.x"
+            package_path.write_text(json.dumps(package), encoding="utf-8")
+
+            code, output = self.check(root)
+            self.assertNotEqual(code, 0)
+            self.assertIn(
+                f"{SCAFFOLD_PATH}: npm は {scaffold_npm}、package.json の engines.npm は {other_npm} です。",
+                output,
+            )
+
+    def test_package_npm_error_names_package_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.copy_inputs(root)
+            (root / "package.json").write_text(
+                '{"engines": {"node": "26.x", "npm": ">=11"}}', encoding="utf-8"
+            )
+
+            code, output = self.check(root)
+            self.assertNotEqual(code, 0)
+            self.assertIn("package.json:", output)
+            self.assertNotIn(f"{SCAFFOLD_PATH}: バージョン指定を読み取れません", output)
 
     def test_missing_or_invalid_version_fails(self) -> None:
         for path in VERSION_LINES:
