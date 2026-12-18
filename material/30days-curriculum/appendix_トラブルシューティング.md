@@ -20,13 +20,33 @@
 
 **原因**: Node.js がインストールされていません。
 
-**解決方法**: Day 01 の OS 別手順で Node.js 22系をインストールします。mise 利用時は `task-app` フォルダで `mise trust && mise install` を実行します。
+**解決方法**: Day 01 の OS 別手順で Node.js 26.x をインストールします。mise 利用時は `task-app` フォルダで `mise trust && mise install` を実行します。
+
+#### Ubuntu で `libatomic.so.1` が見つからない
+
+**症状**: `node -v` で次のエラーが出ます。
+
+```text
+node: error while loading shared libraries: libatomic.so.1: cannot open shared object file: No such file or directory
+```
+
+**原因**: Node.js 26 が起動時に読み込む `libatomic.so.1`（補助ライブラリ）が Ubuntu に入っていません。
+
+**解決方法**: Ubuntu のターミナルで次のコマンドを実行します。WSL2 の Ubuntu も対象です。
+
+```bash
+sudo apt-get install -y libatomic1
+```
+
+`libatomic1` を入れると Node.js が `libatomic.so.1` を読み込めるようになります。
+
+`node -v` をもう一度実行します。エラーの代わりに `v26.` で始まるバージョンが表示されれば起動できています。
 
 #### `npm install` でエラー
 
-**原因**: Node.js のバージョンが教材と異なる可能性があります。
+**原因**: Node.js または npm のバージョンが教材と異なる可能性があります。
 
-**解決方法**: `node -v` で確認します。22系でなければ Day 01 の OS 別手順で22系を使う設定に変更します。mise 利用時は `mise trust && mise install` を実行します。
+**解決方法**: `node -v` と `npm -v` で Node.js 26.x と npm 11.x を使っているか確認します。違う場合は Day 01 の OS 別手順に戻ります。mise 利用時は `mise trust && mise install` を実行します。
 
 #### `Environment variable not found: DATABASE_URL`
 

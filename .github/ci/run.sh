@@ -19,7 +19,7 @@ case "$phase" in
     export SKIP_ENV_VALIDATION=true NEXT_PUBLIC_BASE_URL=http://localhost:3000
     run_phases perf-lint perf-type perf-build perf-lighthouse
     ;;
-  material) run_phases sale-package vendor-submodule vendor-files material-text material-quality material-images material-imports material-corpus ;;
+  material) run_phases sale-package vendor-submodule vendor-files material-text material-quality material-images material-imports node-major material-corpus ;;
   snapshot)
     : "${RUNNER_TEMP:?Set RUNNER_TEMP to an isolated writable evidence directory}"
     run_phases snapshot-test snapshot-db snapshot-clean snapshot-build snapshot-coverage snapshot-no-skip ;;
@@ -54,7 +54,7 @@ case "$phase" in
     deny=${DISALLOWED_LICENSES-'GPL;GPL-2.0;GPL-3.0;LGPL;LGPL-3.0;AGPL-3.0;SSPL;EUPL;CDDL-1.0;EPL-1.0;OPL-1.0'}
     license-checker --production --json --failOn "$deny"
     ;;
-  secrets|semgrep|rules|perf-lint|perf-type|perf-build|perf-lighthouse|license-changes|build|lint|type-check|unit|naming|audit|sale-package|vendor-submodule|vendor-files|material-text|material-quality|material-images|material-imports|material-corpus|pdf-local-verify|pdf-selftest|pdf-browser-test|pdf-build|pdf-verify|pdf-full-build|pdf-full-verify|snapshot-test|snapshot-db|snapshot-clean|snapshot-build|snapshot-coverage|snapshot-no-skip|zip-build|zip-exists|zip-contents|zip-extract|zip-env|zip-install|zip-prisma|zip-type|zip-build-script)
+  secrets|semgrep|rules|perf-lint|perf-type|perf-build|perf-lighthouse|license-changes|build|lint|type-check|unit|naming|audit|sale-package|vendor-submodule|vendor-files|material-text|material-quality|material-images|material-imports|node-major|material-corpus|pdf-local-verify|pdf-selftest|pdf-browser-test|pdf-build|pdf-verify|pdf-full-build|pdf-full-verify|snapshot-test|snapshot-db|snapshot-clean|snapshot-build|snapshot-coverage|snapshot-no-skip|zip-build|zip-exists|zip-contents|zip-extract|zip-env|zip-install|zip-prisma|zip-type|zip-build-script)
     # 子プロセスも -e / pipefail を持つ。末尾の echo で失敗を隠さない。
     bash -eo pipefail "$entry_dir/phase/$phase.sh"
     ;;

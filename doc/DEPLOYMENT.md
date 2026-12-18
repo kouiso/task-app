@@ -4,8 +4,8 @@ This runbook describes the first Vercel deployment path for task-app.
 
 ## Prerequisites
 
-- Node.js 22 or newer.
-- npm 10 or newer.
+- Node.js 26.x（`engine-strict` が有効なため別のメジャーバージョンは不可）。
+- npm 11.x（Node.js 26.15.0 に同梱）。
 - A Vercel project connected to `kouiso/task-app`.
 - A PostgreSQL database reachable from Vercel.
 - A 32+ character `JWT_SECRET`.

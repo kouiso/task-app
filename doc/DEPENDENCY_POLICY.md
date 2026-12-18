@@ -20,7 +20,7 @@ Issue: #119
 | `react`, `react-dom` | 18.x | 19.x | Next.js 対応状況、Server/Client Components、hydration、testing-library |
 | `@prisma/client`, `prisma` | 6.x | 7.x | schema / migration / generate、Prisma Client API、Docker PostgreSQL 16 |
 | `@hookform/resolvers` | 3.x | 5.x | zod resolver API、フォーム validation、既存フォーム E2E |
-| `@types/node` | 22.x | 25.x | Node 実行バージョンとの差分、Next.js / Vitest 型解決 |
+| `@types/node` | 26.x | 次の採用 LTS に合わせる | Node 実行バージョンとの差分、Next.js / Vitest 型解決 |
 
 ## 四半期 major review 手順
 

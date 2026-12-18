@@ -46,8 +46,8 @@
 
 ### 必須
 
-- Node.js `22.x`
-- npm `10.x`
+- Node.js `26.x`
+- npm `11.x`
 - Docker Desktop または Docker Engine（この上で PostgreSQL を動かす環境）
 - エディタ（VS Code など）
 - ターミナル
@@ -77,12 +77,12 @@
 
 ### Node.js をインストールする
 
-この教材で使うのは Node.js 22.x と npm 10.x です。`node -v` が `v22.`、`npm -v` が `10.` で始まる場合だけインストール手順を飛ばせます。別の番号が出る場合は次の手順で教材とそろえます。
+この教材で使うのは Node.js 26.x と npm 11.x です。`node -v` の表示が `v26.` で始まり `npm -v` の表示が `11.` で始まるならインストールは不要です。別の番号が出る場合は次の手順で教材とそろえます。
 
 **macOS の場合**
 
-1. [Node.js 22.23.4 の公式配布一覧](https://nodejs.org/dist/v22.23.4/)を開く
-2. `node-v22.23.4.pkg` をクリックしてダウンロードする
+1. [Node.js 26.15.0 の公式配布一覧](https://nodejs.org/dist/v26.15.0/) を開く
+2. `node-v26.15.0.pkg` をクリックしてダウンロードする
 3. ダウンロードした `.pkg` をダブルクリックする。案内に従って「続ける」を押す
 4. インストール後にターミナルをいったん閉じて開き直す
 
@@ -91,11 +91,30 @@
 Ubuntu のターミナルで次を1行ずつ実行します。
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt-get install -y nodejs
+curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
+sudo apt-get install -y nodejs libatomic1
 ```
 
-> 1行目は Node.js 22 の配布元を登録します。2行目は本体をインストールします。`sudo` の実行時にパソコンのパスワード入力を求められることがあります。
+1行目は Node.js 26 の配布元を登録します。2行目で Node.js 本体と起動時に必要な `libatomic1`（補助ライブラリ）を入れます。`sudo` の実行時にパソコンのパスワード入力を求められることがあります。
+
+### Node.js の番号が変わらないとき
+
+インストール後も `node -v` が `v22.` のままのときは、nvm などの切り替えツールが古い Node.js を選んでいます。次のコマンドで、ターミナルが使っている Node.js と npm の場所を確かめます。
+
+```bash
+command -v node
+command -v npm
+```
+
+表示に `.nvm` が含まれる場合は nvm が優先されています。次を1行ずつ実行して Node.js 26 を選びます。
+
+```bash
+nvm install 26.15.0
+nvm use 26.15.0
+nvm alias default 26.15.0
+```
+
+`nvm use` は今開いているターミナルだけを切り替えます。`nvm alias default` を付けるのは、次に開くターミナルでも同じ Node.js を使うためです。最後にターミナルを開き直し、`node -v` が `v26.` で始まり `npm -v` が `11.` で始まることを確かめます。
 
 ### Docker をインストールする
 
@@ -123,7 +142,7 @@ PostgreSQL は Docker の上で自動的に立ち上がります。パソコン�
 ```mermaid
 flowchart TB
     PC["あなたのパソコン"]
-    PC --> NODE["Node.js 22"]
+    PC --> NODE["Node.js 26"]
     PC --> DOCKER["Docker"]
     NODE --> NPM["npm"]
     NODE --> APP["task-app<br/>npm run dev"]
@@ -149,8 +168,8 @@ npm -v
 
 ### 期待する結果
 
-- `node -v` が `v22.x.x`（先頭が `v22.`）
-- `npm -v` が `10.x.x`（先頭が `10.`）
+- `node -v` が `v26.x.x`（先頭が `v26.`）
+- `npm -v` が `11.x.x`（先頭が `11.`）
 
 ### Docker が動いているか確認する
 

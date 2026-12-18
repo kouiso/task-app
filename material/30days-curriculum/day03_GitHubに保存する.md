@@ -547,7 +547,9 @@ git ls-files patches prisma prisma.config.ts public src
 git ls-files docker-compose.yml .node-version .env.example
 ```
 
-`.node-version` は中身が `22` の1行だけのファイルで、手元の Node をこのバージョンにそろえる目的で置いてあります。`mise` のようなバージョン管理ツールがこのファイルを読みます。公開先の Vercel が使う Node のバージョンはこのファイルではなく `package.json` の `engines.node`（このプロジェクトでは `"22.x"`）で決まります。`package.json` はこの Step で add するので手元と公開先のバージョンはそろいます。あわせて add した `patches/` には `npm install` 直後の `postinstall`（`patch-package`）が当てる Next.js 用の修正パッチが入っています。Vercel のビルドでも同じパッチを当てるため GitHub へ一緒に送ります。
+`.node-version` の中身は `26` の1行です。このファイルを読むツールは Node.js 26 系を使います。公開先の Vercel が読むのは `package.json` の `engines.node` です。値は `"26.x"` なので手元と公開先の Node.js はどちらも 26 系です。手元では Day 01 で確認した npm 11.x を使います。
+
+あわせて add した `patches/` には `npm install` 直後の `postinstall`（`patch-package`）が当てる Next.js 用の修正パッチが入っています。Vercel のビルドでも同じパッチを当てるため GitHub へ一緒に送ります。
 
 `.env.example` にだけ `-f` を付けているのは `.gitignore` の `.env*` がこのファイルも除外しているためです。見本ファイルだけは意図的に例外として加えます。`-f` を付けずに実行すると `The following paths are ignored by one of your .gitignore files` と表示され、追加されません。
 

@@ -136,17 +136,17 @@ def with_stems(paths: set[str]) -> set[str]:
 
 
 def scaffold_pins_node(scaffold_script: str) -> bool:
-    """scaffold が作る package.json に engines.node="22.x" が入るか。
+    """scaffold が作る package.json に engines.node="26.x" が入るか。
 
     Day 03 は「公開先の Vercel が使う Node の版は package.json の engines.node
-    （このプロジェクトでは "22.x"）で決まる」と教える。scaffold が engines を
-    書かないと Vercel 既定の版が選ばれ、手元（22系）と公開先が食い違う。
+    （このプロジェクトでは "26.x"）で決まる」と教える。scaffold が engines を
+    書かないと Vercel の設定に任されるため、手元（26 系）と公開先が食い違うことがある。
 
     文字列が含まれるかだけで判定すると、コメントアウトした行や説明文の中の
     同じ文字列でも True になる。`npm pkg set` へ渡す継続行の形で書かれた
     行だけを数える。
     """
-    return re.search(r'^[ \t]+engines\.node="22\.x" \\$', scaffold_script, re.M) is not None
+    return re.search(r'^[ \t]+engines\.node="26\.x" \\$', scaffold_script, re.M) is not None
 
 
 def main() -> int:
@@ -253,7 +253,7 @@ def main() -> int:
         "Day 08 route continuity": (
             "src/app/dashboard/page.tsx" in day08_text and "src/app/(app)" not in day08_text
         ),
-        'scaffold engines.node="22.x"': scaffold_pins_node(scaffold_script),
+        'scaffold engines.node="26.x"': scaffold_pins_node(scaffold_script),
         'scaffold scripts.vercel-build="prisma generate && next build"': (
             'scripts.vercel-build="prisma generate && next build"' in scaffold_script
         ),

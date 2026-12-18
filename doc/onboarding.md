@@ -36,7 +36,7 @@ choco install go-task
 <summary>Node.jsバージョン管理（mise）</summary>
 
 このプロジェクトは [mise](https://mise.jdx.dev/) でNode.jsのバージョンを管理しています。
-`.mise.toml` に `node = "22.22.2"` が定義されており、プロジェクトディレクトリで自動的に正しいバージョンが使用されます。
+`.mise.toml` で Node.js 26.15.0 を指定しています。プロジェクトディレクトリでは同梱の npm 11 を使います。
 
 ```bash
 # miseのインストール (macOS/Linux)
@@ -53,7 +53,7 @@ source ~/.zshrc
 mise install
 ```
 
-`package.json` の `engines` フィールドで `node: "22.x"` を要求し、`.npmrc` で `engine-strict=true` が設定されているため、正しいバージョンでないと `npm install` が失敗します。
+`package.json` の `engines` は `node: "26.x"` を要求します。`.npmrc` の `engine-strict=true` が有効なので Node.js 26.x 以外では `npm install` が失敗します。
 
 </details>
 

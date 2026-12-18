@@ -189,6 +189,16 @@ test('material corpus checks continue after one failure and retain failure', () 
     f.close();
   }
 });
+test('Node major phase retains the checker failure', () => {
+  const f = fixture();
+  try {
+    const checker = 'python3 scripts/curriculum-qa/check_node_major.py';
+    assert.equal(f.run('node-major', { FAIL_COMMAND: checker }).status, 17);
+    assert.deepEqual(f.log(), [checker]);
+  } finally {
+    f.close();
+  }
+});
 test('PDF verification preserves full and subset command closures', () => {
   const f = fixture();
   try {
@@ -313,6 +323,7 @@ test('full traverses every gate family with one PDF self-test path and isolated 
     for (const cmd of [
       'npm audit --omit=dev --audit-level=high',
       'npx textlint material/**/*.md',
+      'python3 scripts/curriculum-qa/check_node_major.py',
       'make book-pdf',
       'make book-pdf-verify',
       'make snapshot-test',

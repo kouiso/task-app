@@ -392,7 +392,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.22.2'
+          node-version: '26.15.0'
           cache: 'npm'
 
       - name: Install dependencies
