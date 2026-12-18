@@ -86,8 +86,10 @@ git -C "${PROJECT_ROOT}" ls-files -z -- "${included_files[@]}" "${included_direc
 copied=0
 while IFS= read -r -d '' relative_path; do
   # DB の実体と、環境変数の実ファイルは、追跡中でも入れない。
-  case "${relative_path}" in
-    *.db|*.db-journal|*.sqlite|*.sqlite3|.env|.env.*|*/.env|*/.env.*|*.pem|*.key|*.p12) continue ;;
+  # 拡張子の大文字小文字は問わない（macOS の bash 3.2 でも動くよう tr で小文字にする）。
+  lower_path="$(printf '%s' "${relative_path}" | tr '[:upper:]' '[:lower:]')"
+  case "${lower_path}" in
+    *.db|*.db-journal|*.db-wal|*.db-shm|*.sqlite|*.sqlite-journal|*.sqlite-wal|*.sqlite-shm|*.sqlite3|*.sqlite3-journal|*.sqlite3-wal|*.sqlite3-shm|.env|.env.*|*/.env|*/.env.*|*.pem|*.key|*.p12) continue ;;
   esac
   reject_source_symlinks "${relative_path}"
   mkdir -p "${BUILD_DIR}/$(dirname "${relative_path}")"

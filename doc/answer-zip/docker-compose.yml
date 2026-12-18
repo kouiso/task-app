@@ -2,6 +2,7 @@
 # 写経の土台の DB とは、
 # ポート・DB 名・ユーザー・コンテナ・保存場所のすべてを分けてある。
 # 写経用の DB が動いたままでも、同じパソコンで並べて動かせる。
+# 資格情報は配布物に載っている固定の値なので、公開先は自分のパソコン（127.0.0.1）だけにする。
 name: task-app-answer
 
 services:
@@ -12,7 +13,7 @@ services:
       POSTGRES_PASSWORD: answer
       POSTGRES_DB: taskapp_answer
     ports:
-      - "${_DOCKER_COMPOSE_HOST_PORT_DB:-25542}:5432"
+      - "127.0.0.1:${_DOCKER_COMPOSE_HOST_PORT_DB:-25542}:5432"
     volumes:
       - answer-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -28,7 +29,7 @@ services:
       POSTGRES_PASSWORD: answer
       POSTGRES_DB: taskapp_answer_test
     ports:
-      - "${_DOCKER_COMPOSE_HOST_PORT_TEST_DB:-25543}:5432"
+      - "127.0.0.1:${_DOCKER_COMPOSE_HOST_PORT_TEST_DB:-25543}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U answer"]
       interval: 5s

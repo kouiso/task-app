@@ -54,7 +54,7 @@ for entry in "${required_entries[@]}"; do
 done
 
 # 入れてはいけない物。項目名の途中の階層でも、末尾のファイル名でも当てる。
-forbidden_pattern='(^|/)(\.git|\.github|\.husky|\.claude|\.agents|\.copilot|\.gemini|\.cursor|\.mcp\.json|\.devcontainer|node_modules|\.next|AGENTS\.md|CLAUDE\.md|GEMINI\.md|copilot-instructions\.md|handoff|audit|evidence|reports|prompt|material|edu-creator|edu-config\.yaml|skills-lock\.json|context-mode-guidance[^/]*|\.env|\.env\.[^/]*|id_rsa[^/]*|id_ed25519[^/]*|[^/]*\.pem|[^/]*\.key|[^/]*\.p12|[^/]*\.db|[^/]*\.db-[a-z]+|[^/]*\.sqlite3?(-[a-z]+)?|\.DS_Store)(/|$)'
+forbidden_pattern='(^|/)(\.git|\.github|\.husky|\.claude|\.agents|\.copilot|\.gemini|\.cursor|\.mcp\.json|\.devcontainer|node_modules|\.next|AGENTS\.md|CLAUDE\.md|CLAUDE\.local\.md|GEMINI\.md|copilot-instructions\.md|\.cursorrules|\.clinerules|\.windsurfrules|\.aider[^/]*|(handoff|audit|evidence|reports|prompt|material)[^/]*\.md|handoff|audit|evidence|reports|prompt|material|edu-creator|edu-config\.yaml|skills-lock\.json|context-mode-guidance[^/]*|\.env|\.env\.[^/]*|id_rsa[^/]*|id_ed25519[^/]*|[^/]*\.pem|[^/]*\.key|[^/]*\.p12|[^/]*\.db|[^/]*\.db-[a-z]+|[^/]*\.sqlite3?(-[a-z]+)?|\.DS_Store)(/|$)'
 # .env.example だけは見本として許す。
 forbidden_hits="$(grep -iE "${forbidden_pattern}" "${ENTRIES}" | grep -vxF "${TOP}/.env.example" || true)"
 if [ -n "${forbidden_hits}" ]; then

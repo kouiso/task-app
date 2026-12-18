@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -55,6 +56,18 @@ TRACKED_BUT_NOT_SHIPPED = {
     "prisma/dev.db": "SYNTHETIC DB",
     "prisma/test.db": "SYNTHETIC DB",
     "src/.env.local": "SYNTHETIC_SECRET=1",
+    # SQLite の付随ファイルと大文字の拡張子。DB の実体と同じく入れない。
+    "prisma/dev.db-wal": "SYNTHETIC DB",
+    "prisma/dev.db-shm": "SYNTHETIC DB",
+    "prisma/dev.db-journal": "SYNTHETIC DB",
+    "prisma/dev.sqlite-wal": "SYNTHETIC DB",
+    "prisma/dev.sqlite-shm": "SYNTHETIC DB",
+    "prisma/dev.sqlite-journal": "SYNTHETIC DB",
+    "prisma/dev.sqlite3": "SYNTHETIC DB",
+    "prisma/dev.sqlite3-wal": "SYNTHETIC DB",
+    "prisma/dev.sqlite3-journal": "SYNTHETIC DB",
+    "prisma/UPPER.DB": "SYNTHETIC DB",
+    "prisma/UPPER.SQLITE-WAL": "SYNTHETIC DB",
 }
 
 
@@ -151,6 +164,12 @@ class BuildAnswerZipTest(unittest.TestCase):
             ".env", ".env.local", ".git/config", "node_modules/x/index.js", ".claude/settings.json",
             "AGENTS.md", "CLAUDE.md", "prisma/dev.db", "src/key.pem", "handoff/a.md", ".mcp.json",
             "prisma/dev.db-wal", "prisma/dev.db-shm", "prisma/DEV.DB", "src/KEY.PEM",
+            # AI 設定の別名。
+            "CLAUDE.local.md", ".cursorrules", ".clinerules", ".windsurfrules", ".aiderignore",
+            ".aider.conf.yml", "src/.cursorrules", "src/CLAUDE.LOCAL.MD",
+            # 内部メモの名前の変種（.md で終わる物）。
+            "audit-log.md", "prompt.md", "handoff-2026-12-01.md", "src/prompt-notes.md",
+            "evidence-1.md", "reports-q4.md", "material-day1.md",
         ):
             with self.subTest(extra=extra):
                 candidate = self.root / "candidate.zip"
@@ -159,6 +178,60 @@ class BuildAnswerZipTest(unittest.TestCase):
                     archive.writestr(f"{TOP}/{extra}", "SYNTHETIC")
                 result = run(["bash", str(checker), str(candidate)], self.root)
                 self.assertNotEqual(0, result.returncode, result.stdout)
+
+    def test_checker_keeps_ordinary_source_names(self) -> None:
+        # 内部メモの変種は .md だけを止める。普通のコード名は巻き込まない。
+        self.assertEqual(0, self.build().returncode)
+        checker = self.root / "scripts/curriculum-qa/check-answer-package.sh"
+        candidate = self.root / "candidate.zip"
+        shutil.copy2(self.output, candidate)
+        with zipfile.ZipFile(candidate, "a") as archive:
+            for ok in ("src/prompt.tsx", "src/audit-log.ts", "src/handoff-form.tsx", "src/reports-table.tsx", "src/aiderman.ts"):
+                archive.writestr(f"{TOP}/{ok}", "export {};\n")
+        result = run(["bash", str(checker), str(candidate)], self.root)
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_checker_rejects_each_database_pattern_alone(self) -> None:
+        # 4つの正規表現を1つずつ単独で当てる。1行に全部入れた試しでは、1つが壊れても気づけない。
+        self.assertEqual(0, self.build().returncode)
+        checker = self.root / "scripts/curriculum-qa/check-answer-package.sh"
+        for body in ("localhost:25533", "user:password@", "taskapp_test", "25532"):
+            with self.subTest(body=body):
+                candidate = self.root / "candidate.zip"
+                shutil.copy2(self.output, candidate)
+                with zipfile.ZipFile(candidate, "a") as archive:
+                    archive.writestr(f"{TOP}/src/old.ts", f"const x = '{body}';\n")
+                result = run(["bash", str(checker), str(candidate)], self.root)
+                self.assertNotEqual(0, result.returncode, result.stdout)
+                self.assertIn("写経の土台のデータベースと同じ接続先が残っています", result.stderr)
+                self.assertIn("src/old.ts", result.stderr)
+
+    def test_rewritten_test_config_matches_compose_test_db(self) -> None:
+        # 書き換え後の接続先が、ZIP の docker-compose.yml の test-db とずれると、読者の npm test が繋がらない。
+        self.assertEqual(0, self.build().returncode)
+        with zipfile.ZipFile(self.output) as archive:
+            compose = archive.read(f"{TOP}/docker-compose.yml").decode()
+            vitest = archive.read(f"{TOP}/vitest.config.ts").decode()
+            setup = archive.read(f"{TOP}/src/test/setup.ts").decode()
+        block = compose.split("  test-db:", 1)[1].split("\nvolumes:", 1)[0]
+        user = re.search(r"POSTGRES_USER: (\S+)", block).group(1)
+        password = re.search(r"POSTGRES_PASSWORD: (\S+)", block).group(1)
+        database = re.search(r"POSTGRES_DB: (\S+)", block).group(1)
+        port = re.search(r":-(\d+)\}:5432", block).group(1)
+        credential = f"{user}:{password}@localhost"
+        self.assertIn(f"{credential}:${{port}}/{database}", vitest)
+        self.assertIn(f"?? '{port}'", vitest)
+        self.assertIn(f"{credential}:{port}/{database}", setup)
+
+    def test_compose_publishes_only_to_loopback(self) -> None:
+        # 公開済みの固定の資格情報で繋がるので、自分のパソコン以外には開けない。
+        self.assertEqual(0, self.build().returncode)
+        with zipfile.ZipFile(self.output) as archive:
+            compose = archive.read(f"{TOP}/docker-compose.yml").decode()
+        published = re.findall(r'^\s+- "([^"]*:5432)"\s*$', compose, re.M)
+        self.assertEqual(2, len(published), compose)
+        for entry in published:
+            self.assertTrue(entry.startswith("127.0.0.1:"), entry)
 
     def test_checker_rejects_secret_looking_text_and_missing_parts(self) -> None:
         self.assertEqual(0, self.build().returncode)
