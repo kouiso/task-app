@@ -75,6 +75,7 @@ test('rejects unexpected entries in textbook ZIP', () => {
 
 const salesName = 'task-app-curriculum.zip';
 const textbookName = 'task-app-textbook.zip';
+const answerName = 'task-app-answer.zip';
 const destination = 'r2:test-bucket/releases/task-app/1.2.5/';
 const previousTextbook = 'r2:test-bucket/releases/task-app/1.2.4/task-app-textbook.zip';
 const listDestination = `lsf --files-only ${destination}`;
@@ -85,7 +86,7 @@ function publishRelease({
   mode = 'build',
   valid = true,
   existing = '',
-  published = `${salesName}\n${textbookName}`,
+  published = `${salesName}\n${textbookName}\n${answerName}`,
   listStatus = 0,
 } = {}) {
   const { root, pdfDir } = fixture(valid ? 36 : 0);
@@ -135,6 +136,8 @@ esac
         ZIP_PATH: salesName,
         TEXTBOOK_ZIP_NAME: textbookName,
         TEXTBOOK_ZIP_PATH: textbookName,
+        ANSWER_ZIP_NAME: answerName,
+        ANSWER_ZIP_PATH: answerName,
         FAKE_EXISTING: existing,
         FAKE_PUBLISHED: published,
         FAKE_LIST_STATUS: String(listStatus),
@@ -146,13 +149,14 @@ esac
   }
 }
 
-test('組版した教材 ZIP と販売 ZIP を同じ版に上書きせず配置する', () => {
+test('組版した教材 ZIP・販売 ZIP・答え合わせ用 ZIP を同じ版に上書きせず配置する', () => {
   const result = publishRelease();
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.calls, [
     listDestination,
     publish(salesName, salesName),
     publish(textbookName, textbookName),
+    publish(answerName, answerName),
     listDestination,
   ]);
 });
@@ -165,6 +169,7 @@ test('前の版の教材 ZIP は検査したあとに R2 内でコピーする',
     `copyto ${previousTextbook} ${textbookName}`,
     publish(salesName, salesName),
     publish(previousTextbook, textbookName),
+    publish(answerName, answerName),
     listDestination,
   ]);
 });
@@ -175,7 +180,7 @@ test('前の版の教材 ZIP が不正ならどちらの ZIP も配置しない'
   assert.deepEqual(result.calls, [listDestination, `copyto ${previousTextbook} ${textbookName}`]);
 });
 
-for (const existing of [salesName, textbookName]) {
+for (const existing of [salesName, textbookName, answerName]) {
   test(`配置先に ${existing} があればどちらの ZIP も配置しない`, () => {
     const result = publishRelease({ existing });
     assert.notEqual(result.status, 0);
@@ -190,7 +195,13 @@ test('配置先の読み取りに失敗したら ZIP を配置しない', () => 
   assert.deepEqual(result.calls, [listDestination]);
 });
 
-test('配置先に両方の ZIP が見えなければ成功を返さない', () => {
+test('答え合わせ用 ZIP だけが見えなければ成功を返さない', () => {
+  const result = publishRelease({ published: `${salesName}\n${textbookName}` });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /配置先に .*task-app-answer\.zip が見つかりません/);
+});
+
+test('配置先に3つの ZIP が見えなければ成功を返さない', () => {
   const result = publishRelease({ published: salesName });
   assert.notEqual(result.status, 0);
   assert.match(result.stdout, /配置先に .*task-app-textbook\.zip が見つかりません/);
@@ -223,6 +234,7 @@ exit "$FAKE_LIST_STATUS"
         RELEASE_PREFIX: 'releases/task-app/1.2.5/',
         ZIP_NAME: salesName,
         TEXTBOOK_ZIP_NAME: textbookName,
+        ANSWER_ZIP_NAME: answerName,
         FAKE_EXISTING: existing,
         FAKE_LIST_STATUS: String(listStatus),
       },
@@ -239,7 +251,7 @@ test('組版前の確認は空の版の置き場なら通す', () => {
   assert.deepEqual(result.calls, [listDestination]);
 });
 
-for (const existing of [salesName, textbookName]) {
+for (const existing of [salesName, textbookName, answerName]) {
   test(`組版前の確認は ${existing} がある版で止める`, () => {
     const result = checkPrefix({ existing });
     assert.notEqual(result.status, 0);

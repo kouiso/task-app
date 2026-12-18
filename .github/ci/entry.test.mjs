@@ -291,6 +291,7 @@ function prepareFull(f) {
   for (const script of [
     'sync-ai-rules.sh',
     'build-zip.sh',
+    'build-answer-zip.sh',
     'check-naming-convention.sh',
     'curriculum-qa/check_quality.sh',
   ])

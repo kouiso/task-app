@@ -12,6 +12,22 @@
 読者は PDF を見ながら、この ZIP を展開して写経します。
 ZIP の共有権限は PDF と同じフォルダ内で継承されるため、購入者への届け方も PDF と同じ導線で扱えます。
 
+## 答え合わせ用の完成コード（2つ目の ZIP）
+
+`scripts/build-answer-zip.sh` をリポジトリのルートで実行すると、`task-app-answer.zip` が作られます。写経の土台の ZIP とは別の物で、役目が違います。
+
+| | 写経の土台（`task-app-curriculum-v*.zip`） | 答え合わせ用の完成コード（`task-app-answer.zip`） |
+|---|---|---|
+| 使う時期 | Day 1 から、手を動かして写経する | 写経した後に、自分のコードと見比べる |
+| 中身 | 土台を組み立てるスクリプトとひな形 | 完成アプリの `src/`・`prisma/`・Vitest のテスト・`package.json`・`docker-compose.yml` |
+| 作る手順 | `scripts/build-zip.sh` | `scripts/build-answer-zip.sh` |
+| 検査 | `scripts/curriculum-qa/check-sale-package.sh` | `scripts/curriculum-qa/check-answer-package.sh` |
+
+- 集める物は git で追跡中のファイルだけを、許可リストで絞ります。`.env`・鍵・DB の実体・`.git`・`node_modules`・内部のメモ・AI 用の設定は、追跡中でも入りません。
+- ZIP 専用の `README.md` と `.env.example` は `doc/answer-zip/` にあります。リポジトリ直下の `README.md` は写経の土台の案内なので、そのまま入れません。
+- 検査は、入れてはいけない項目が0件である事と、`src/`・`prisma/`・テストが0件でない事を見ます。
+- `deploy-r2.yml` が、同じ版の置き場に `task-app-answer.zip` として置きます。サイト（course-library）は、置かれた時だけダウンロード画面に出します。
+
 ## Drive 配布の認証方式
 
 配布フォルダへの操作は **OAuth 経路のみ**で行います。サービスアカウントは使いません。サービスアカウントの新規発行・GCP プロジェクトでの API 有効化・外部プログラム（Developer Preview 等）への申請も禁止です。Drive を操作する自作コード（rclone スクリプト等）はリポジトリに置きません。操作経路は **ブラウザでの手作業** か **Devin 登録の Remote MCP** のどちらかです。
