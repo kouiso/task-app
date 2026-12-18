@@ -25,17 +25,26 @@ SHIPPED = {
     "package.json": "{}\n",
     "package-lock.json": "{}\n",
     "tsconfig.json": "{}\n",
-    "vitest.config.ts": "export default {};\n",
+    "vitest.config.ts": (
+        "const port = env['X'] ?? '25533';\n"
+        "const url = `postgresql://user:password@localhost:${port}/taskapp_test?schema=public`;\n"
+    ),
+    "prisma.config.ts": "export default {};\n",
+    "postcss.config.js": "module.exports = {};\n",
+    "tailwind.config.js": "module.exports = {};\n",
+    ".npmrc": "engine-strict=true\n",
+    "patches/next+15.5.29.patch": "synthetic\n",
+    "prisma/migrations/migration_lock.toml": "provider = \"postgresql\"\n",
     "next.config.ts": "export default {};\n",
-    "docker-compose.yml": "services: {}\n",
     "src/server/api/root.ts": "export const root = 1;\n",
     "src/server/api/root.test.ts": "export {};\n",
-    "src/test/setup.ts": "export {};\n",
+    "src/test/setup.ts": "const u = 'postgresql://user:password@localhost:25533/taskapp_test?schema=public';\n",
     "prisma/schema.prisma": "// schema\n",
     "prisma/migrations/0_init/migration.sql": "-- sql\n",
 }
 # 追跡中でも入れない物（合成）。
 TRACKED_BUT_NOT_SHIPPED = {
+    "docker-compose.yml": "ports: 25532 25533 user:password taskapp_test",
     "AGENTS.md": "SYNTHETIC INTERNAL NOTE",
     ".claude/settings.json": "SYNTHETIC AI CONFIG",
     ".agents/skills/x/SKILL.md": "SYNTHETIC AI CONFIG",
@@ -62,7 +71,7 @@ class BuildAnswerZipTest(unittest.TestCase):
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(REPO_ROOT / relative, target)
-        for relative in ("doc/answer-zip/README.md", "doc/answer-zip/env.example"):
+        for relative in ("doc/answer-zip/README.md", "doc/answer-zip/env.example", "doc/answer-zip/docker-compose.yml"):
             target = self.root / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(REPO_ROOT / relative, target)
@@ -96,8 +105,32 @@ class BuildAnswerZipTest(unittest.TestCase):
             readme = archive.read(f"{TOP}/README.md").decode()
         self.assertNotIn("SYNTHETIC SOURCE README", readme)
         self.assertIn("答え合わせ用の完成コード", readme)
-        allowed = {f"{TOP}/{r}" for r in SHIPPED} | {f"{TOP}/README.md", f"{TOP}/.env.example"}
+        allowed = {f"{TOP}/{r}" for r in SHIPPED} | {f"{TOP}/README.md", f"{TOP}/.env.example", f"{TOP}/docker-compose.yml"}
         self.assertEqual([], sorted(n for n in names if not n.endswith("/") and n not in allowed))
+
+    def test_no_connection_to_the_copy_along_database_remains(self) -> None:
+        # 写経の土台の DB と同じ接続先が残ると、読者の学習用 DB を消す恐れがある。
+        self.assertEqual(0, self.build().returncode)
+        with zipfile.ZipFile(self.output) as archive:
+            for name in archive.namelist():
+                if name.endswith("/"):
+                    continue
+                body = archive.read(name).decode("utf-8", "replace")
+                for old in ("25532", "25533", "user:password", "taskapp_test"):
+                    self.assertNotIn(old, body, f"{name} に {old} が残っています")
+            compose = archive.read(f"{TOP}/docker-compose.yml").decode()
+            setup = archive.read(f"{TOP}/src/test/setup.ts").decode()
+        self.assertIn("25542", compose)
+        self.assertIn("taskapp_answer_test", setup)
+
+    def test_checker_rejects_leftover_old_database(self) -> None:
+        self.assertEqual(0, self.build().returncode)
+        checker = self.root / "scripts/curriculum-qa/check-answer-package.sh"
+        candidate = self.root / "candidate.zip"
+        shutil.copy2(self.output, candidate)
+        with zipfile.ZipFile(candidate, "a") as archive:
+            archive.writestr(f"{TOP}/src/old.ts", "postgresql://user:password@localhost:25533/taskapp_test")
+        self.assertNotEqual(0, run(["bash", str(checker), str(candidate)], self.root).returncode)
 
     def test_every_forbidden_item_is_absent(self) -> None:
         self.assertEqual(0, self.build().returncode)
@@ -117,6 +150,7 @@ class BuildAnswerZipTest(unittest.TestCase):
         for extra in (
             ".env", ".env.local", ".git/config", "node_modules/x/index.js", ".claude/settings.json",
             "AGENTS.md", "CLAUDE.md", "prisma/dev.db", "src/key.pem", "handoff/a.md", ".mcp.json",
+            "prisma/dev.db-wal", "prisma/dev.db-shm", "prisma/DEV.DB", "src/KEY.PEM",
         ):
             with self.subTest(extra=extra):
                 candidate = self.root / "candidate.zip"
@@ -134,7 +168,14 @@ class BuildAnswerZipTest(unittest.TestCase):
         with zipfile.ZipFile(candidate, "a") as archive:
             archive.writestr(f"{TOP}/src/leak.ts", "-----BEGIN " + "RSA PRIVATE KEY-----")
         self.assertNotEqual(0, run(["bash", str(checker), str(candidate)], self.root).returncode)
-        for missing in ("src/test/setup.ts", "prisma/schema.prisma", "src/server/api/root.test.ts"):
+        for token in ("sk-ant-" + "a" * 40, "github_pat_" + "a" * 40, "npm_" + "a" * 36, "sk-proj-" + "a" * 40):
+            with self.subTest(token=token):
+                with zipfile.ZipFile(self.output) as src, zipfile.ZipFile(candidate, "w") as dst:
+                    for item in src.infolist():
+                        dst.writestr(item, src.read(item.filename))
+                    dst.writestr(f"{TOP}/src/t.ts", token)
+                self.assertNotEqual(0, run(["bash", str(checker), str(candidate)], self.root).returncode)
+        for missing in ("src/test/setup.ts", "prisma/schema.prisma", "src/server/api/root.test.ts", "prisma.config.ts", ".npmrc", "patches/next+15.5.29.patch"):
             with self.subTest(missing=missing):
                 with zipfile.ZipFile(self.output) as src, zipfile.ZipFile(candidate, "w") as dst:
                     for item in src.infolist():

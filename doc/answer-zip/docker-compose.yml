@@ -1,0 +1,39 @@
+# 答え合わせ用の完成コードの DB。
+# 写経の土台の DB とは、
+# ポート・DB 名・ユーザー・コンテナ・保存場所のすべてを分けてある。
+# 写経用の DB が動いたままでも、同じパソコンで並べて動かせる。
+name: task-app-answer
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: answer
+      POSTGRES_PASSWORD: answer
+      POSTGRES_DB: taskapp_answer
+    ports:
+      - "${_DOCKER_COMPOSE_HOST_PORT_DB:-25542}:5432"
+    volumes:
+      - answer-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U answer"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: answer
+      POSTGRES_PASSWORD: answer
+      POSTGRES_DB: taskapp_answer_test
+    ports:
+      - "${_DOCKER_COMPOSE_HOST_PORT_TEST_DB:-25543}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U answer"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  answer-postgres-data:

@@ -49,7 +49,6 @@ included_files=(
   "components.json"
   "vitest.config.ts"
   "prisma.config.ts"
-  "docker-compose.yml"
 )
 included_directories=(
   "src"
@@ -61,6 +60,7 @@ included_directories=(
 # ZIP 専用の文面。リポジトリの README.md は写経の土台の案内なので、そのまま入れない。
 answer_readme="${PROJECT_ROOT}/doc/answer-zip/README.md"
 answer_env="${PROJECT_ROOT}/doc/answer-zip/env.example"
+answer_compose="${PROJECT_ROOT}/doc/answer-zip/docker-compose.yml"
 
 reject_source_symlinks() {
   local relative_path="$1"
@@ -100,7 +100,7 @@ if [ "${copied}" -eq 0 ]; then
   exit 1
 fi
 
-for file in "${answer_readme}" "${answer_env}"; do
+for file in "${answer_readme}" "${answer_env}" "${answer_compose}"; do
   reject_source_symlinks "${file#"${PROJECT_ROOT}/"}"
   if [ ! -f "${file}" ]; then
     echo "必要な配布ファイルが見つかりません: ${file#"${PROJECT_ROOT}/"}" >&2
@@ -109,6 +109,23 @@ for file in "${answer_readme}" "${answer_env}"; do
 done
 cp -p "${answer_readme}" "${BUILD_DIR}/README.md"
 cp -p "${answer_env}" "${BUILD_DIR}/.env.example"
+# docker-compose.yml も専用の物を入れる。リポジトリの物は写経の土台の DB（25532・25533）と同じ
+# ポート・DB 名なので、そのまま入れると読者の学習用 DB とぶつかる。
+cp -p "${answer_compose}" "${BUILD_DIR}/docker-compose.yml"
+
+# 設定が無い時の既定値にも写経の土台の DB が残っているので、答え合わせ用の値に置き換える。
+# .env が無いまま npm test を流しても、読者の学習用 DB には届かない。
+rewrite_db_default() {
+  local file="$1"
+  [ -f "${file}" ] || return 0
+  sed -e "s#user:password@#answer:answer@#g" \
+      -e "s#taskapp_test#taskapp_answer_test#g" \
+      -e "s#25533#25543#g" \
+      "${file}" > "${file}.rewritten"
+  mv "${file}.rewritten" "${file}"
+}
+rewrite_db_default "${BUILD_DIR}/vitest.config.ts"
+rewrite_db_default "${BUILD_DIR}/src/test/setup.ts"
 
 # ---- ZIP 作成 ----
 # 既存の ZIP は、新しい候補が検査に通るまで残す。途中で止まっても直前の正常な成果物を失わない。

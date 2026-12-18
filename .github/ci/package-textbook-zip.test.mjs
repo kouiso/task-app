@@ -195,6 +195,12 @@ test('配置先の読み取りに失敗したら ZIP を配置しない', () => 
   assert.deepEqual(result.calls, [listDestination]);
 });
 
+test('答え合わせ用 ZIP だけが見えなければ成功を返さない', () => {
+  const result = publishRelease({ published: `${salesName}\n${textbookName}` });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /配置先に .*task-app-answer\.zip が見つかりません/);
+});
+
 test('配置先に3つの ZIP が見えなければ成功を返さない', () => {
   const result = publishRelease({ published: salesName });
   assert.notEqual(result.status, 0);

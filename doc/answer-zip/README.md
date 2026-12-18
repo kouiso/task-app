@@ -23,6 +23,8 @@
 
 必要な物は Node.js 26.x、npm 11.x、Docker（`docker compose` が使えること）です。展開したフォルダ `task-app-answer/` の中で、上から順に実行します。
 
+この ZIP のデータベースは、写経の土台のデータベースとは別です。ポートは 25542・25543、データベース名は `taskapp_answer`・`taskapp_answer_test` で、写経用のデータベースが動いたままでも試せます。
+
 ```bash
 # 1. 環境変数の見本をコピーする
 cp .env.example .env
@@ -55,9 +57,9 @@ npm run db:seed
 npm run dev
 ```
 
-`npm run db:seed` は、消す対象のデータベースを表示して「続行しますか？ [y/N]」と聞きます。対象が自分のパソコンの `localhost` だと確かめてから `y` を入力します。
+`npm run db:seed` は、消す対象のデータベースを表示して「続行しますか？ [y/N]」と聞きます。対象が `localhost:25542/taskapp_answer` であることを確かめてから `y` を入力します。ポートが `25542` ではない時や、データベース名が `taskapp_answer` ではない時は、別のデータベースなので `N` を入力してください。
 
-ブラウザで http://localhost:3000 を開きます。管理者のメールは `.env` の `_DEVELOPER_EMAIL` が空なら `admin@example.com` です。
+ブラウザで http://localhost:3000 を開きます。管理者のメールは `.env` の `_DEVELOPER_EMAIL` が空なら `admin@example.com` で、初期パスワードは `password123` です。
 
 ## 後片付け
 
