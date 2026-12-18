@@ -1,7 +1,7 @@
 name: Deploy ZIP to course-library storage
 
-# 販売 ZIP（task-app-curriculum-v*.zip）と教材本文 ZIP（task-app-textbook.zip）を
-# course-library の R2 バケット（course-library-materials）に置く。サイト
+# 販売 ZIP（task-app-curriculum-v*.zip）・教材本文 ZIP（task-app-textbook.zip）・
+# 答え合わせ用の完成コード ZIP（task-app-answer.zip）を course-library の R2 バケット（course-library-materials）に置く。サイト
 # （course-library Worker）が `releases/task-app/<version>/` 配下のオブジェクトを配布元にする。
 #
 # ZIP の中身の定義は scripts/build-zip.sh が正（写経用の土台だけ。task-app/
@@ -10,6 +10,9 @@ name: Deploy ZIP to course-library storage
 # アーカイブで、教材 Day 1 の `cd task-app` が成立しない＆解答が入るので
 # 購入者には出さない。scripts/curriculum-qa/check-sale-package.sh が
 # 販売 ZIP の必須エントリを検査する（material-gate.yml でも同じ検査が走る）。
+# 答え合わせ用 ZIP は scripts/build-answer-zip.sh が正（完成アプリの src/・prisma/・Vitest の
+# テスト。読者が写経した後に見比べる物で、土台の ZIP とは別）。入れてはいけない物は
+# scripts/curriculum-qa/check-answer-package.sh が止める。
 #
 # 配置ルール（course-library docs/OPERATIONS.md と同じ考え方）:
 # - リリース用は「バージョンごとの不変 prefix」。一度置いたオブジェクトは上書きしない。
@@ -67,6 +70,8 @@ env:
   ZIP_NAME: task-app-curriculum.zip
   TEXTBOOK_ZIP_PATH: task-app-textbook.zip
   TEXTBOOK_ZIP_NAME: task-app-textbook.zip
+  ANSWER_ZIP_PATH: task-app-answer.zip
+  ANSWER_ZIP_NAME: task-app-answer.zip
   BUCKET: course-library-materials
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
 
@@ -240,11 +245,19 @@ jobs:
           cp "${built[0]}" "${ZIP_PATH}"
           echo "built from ${built[0]} -> ${ZIP_PATH}"
 
+      # 答え合わせ用の完成コード。作る時に入れてはいけない物の検査まで済む。
+      - name: Build answer ZIP
+        run: |
+          bash scripts/build-answer-zip.sh
+          test -s "${ANSWER_ZIP_PATH}"
+
       - name: Upload sales ZIP artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: task-app-zip
-          path: ${{ env.ZIP_PATH }}
+          path: |
+            ${{ env.ZIP_PATH }}
+            ${{ env.ANSWER_ZIP_PATH }}
           retention-days: 7
           if-no-files-found: error
 
@@ -288,7 +301,7 @@ jobs:
       - name: Install rclone
         run: bash .github/ci/install-release-rclone.sh
 
-      - name: Publish both ZIPs to R2
+      - name: Publish the three ZIPs to R2
         env:
           PREVIOUS_VERSION: ${{ needs.version.outputs.previous_version }}
           RCLONE_CONFIG_R2_TYPE: s3

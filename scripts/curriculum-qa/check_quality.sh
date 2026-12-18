@@ -238,6 +238,7 @@ SELF_TESTS=(
   test_check_step_ref
   test_sale_package
   test_build_zip
+  test_build_answer_zip
   test_check_tag_balance
   test_check_unclosed_screen
   test_check_false_success
