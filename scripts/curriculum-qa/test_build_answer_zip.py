@@ -34,7 +34,7 @@ SHIPPED = {
     "postcss.config.js": "module.exports = {};\n",
     "tailwind.config.js": "module.exports = {};\n",
     ".npmrc": "engine-strict=true\n",
-    "patches/next+15.5.29.patch": "synthetic\n",
+    "patches/next+15.5.31.patch": "synthetic\n",
     "prisma/migrations/migration_lock.toml": "provider = \"postgresql\"\n",
     "next.config.ts": "export default {};\n",
     "src/server/api/root.ts": "export const root = 1;\n",
@@ -248,7 +248,7 @@ class BuildAnswerZipTest(unittest.TestCase):
                         dst.writestr(item, src.read(item.filename))
                     dst.writestr(f"{TOP}/src/t.ts", token)
                 self.assertNotEqual(0, run(["bash", str(checker), str(candidate)], self.root).returncode)
-        for missing in ("src/test/setup.ts", "prisma/schema.prisma", "src/server/api/root.test.ts", "prisma.config.ts", ".npmrc", "patches/next+15.5.29.patch"):
+        for missing in ("src/test/setup.ts", "prisma/schema.prisma", "src/server/api/root.test.ts", "prisma.config.ts", ".npmrc", "patches/next+15.5.31.patch"):
             with self.subTest(missing=missing):
                 with zipfile.ZipFile(self.output) as src, zipfile.ZipFile(candidate, "w") as dst:
                     for item in src.infolist():
