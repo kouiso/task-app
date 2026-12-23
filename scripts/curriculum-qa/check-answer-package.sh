@@ -44,7 +44,7 @@ required_entries=(
   "${TOP}/postcss.config.js"
   "${TOP}/tailwind.config.js"
   "${TOP}/.npmrc"
-  "${TOP}/patches/next+15.5.29.patch"
+  "${TOP}/patches/next+15.5.31.patch"
   "${TOP}/prisma/migrations/migration_lock.toml"
 )
 for entry in "${required_entries[@]}"; do

@@ -32,7 +32,7 @@ required_entries=(
   "task-app/doc/SUPPORTED_ENVIRONMENTS.md"
   "task-app/scripts/scaffold-from-scratch.sh"
   "task-app/scripts/verify-scaffold-database.cjs"
-  "task-app/patches/next+15.5.29.patch"
+  "task-app/patches/next+15.5.31.patch"
   # 写経の型チェック画面（#816・実験のおまけ）。tsc-wasm-data.js は build-typecheck-wasm.sh が
   # zip ビルドのたび生成する TypeScript 7.1 wasm の gzip+base64 で、リポジトリには入らない。
   "task-app/typecheck/index.html"

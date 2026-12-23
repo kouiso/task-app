@@ -43,7 +43,7 @@ required_files=(
   "doc/SUPPORTED_ENVIRONMENTS.md"
   "scripts/scaffold-from-scratch.sh"
   "scripts/verify-scaffold-database.cjs"
-  "patches/next+15.5.29.patch"
+  "patches/next+15.5.31.patch"
 )
 
 reject_source_symlinks() {
