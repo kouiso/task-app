@@ -30,9 +30,6 @@ description: task-appでPRレビューやコードレビューを行う時の規
 
 ## レビュー観点（最低限）
 
-レビュー時は必ず以下を参照し、最低限の観点として網羅すること：
-- `prompt/skills/review-perspectives.md`
-
 ### TypeScript型安全性チェック（必須）
 
 PRレビュー時、以下を**必ず**全diffファイルで確認すること：
