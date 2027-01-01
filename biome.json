@@ -57,7 +57,8 @@
         "noNonNullAssertion": "warn"
       },
       "suspicious": {
-        "noExplicitAny": "warn",
+        "noExplicitAny": "error",
+        "noTsIgnore": "error",
         "noArrayIndexKey": "warn",
         "noDebugger": "error",
         "noConsole": {
