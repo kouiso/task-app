@@ -1,6 +1,6 @@
 ---
 name: rule-typescript
-description: task-appで.ts/.tsxファイルを書く・直す時のTypeScript型安全性規約。any/as/typeof禁止パターンと正しい代替、Props型命名規約。
+description: task-appで.ts/.tsxファイルを書く・直す時のTypeScript型安全性規約。as/typeof禁止パターンと正しい代替、Props型命名規約。
 ---
 
 # TypeScript規約
