@@ -21,24 +21,6 @@ description: task-appで.ts/.tsxファイルを書く・直す時のTypeScript�
 - **as const推奨**: READONLY型保証、型安全性向上
 - **実行時バリデーション**: zodスキーマ推奨、複雑自作型ガード禁止
 
-## `any`型の完全禁止
-
-- **対象**: `as any`, `any[]`, `: any`, `<any>`, `Promise<any>`
-- **例外**: ESLint設定許可ファイルのみ
-- **対処法**: 適切型定義、最小限インターフェース、zodスキーマ、ジェネリクス
-
-```typescript
-// ❌ 禁止
-const data: any = fetchData()
-const items: any[] = response.data
-const result = value as any
-
-// ✅ 正解
-const data: UserResponse = fetchData()
-const items: User[] = response.data
-const result: User = validateUser(value)
-```
-
 ## 型アサーション（`as`）の完全禁止
 
 - **対象**: `as any`, `as unknown`, `as SomeType`
@@ -276,6 +258,5 @@ const handleResponse = (data: unknown) => {
 
 - **型エラーは型システムからのメッセージ** → 隠蔽するな、解決しろ
 - **TypeScriptは味方** → 型ユーティリティを駆使して正確な型を作れ
-- **`any`は敗北** → 型安全性を放棄した証拠
 - **`as`は怠惰** → 型チェッカーをバイパスした証拠
 - **`typeof`は逃げ** → 型が不明なのは設計の問題。上流を直せ

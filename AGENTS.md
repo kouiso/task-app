@@ -44,7 +44,7 @@ redmine-clone（Flask/Python実装）の完全リプレイス版として、最�
 | ORM | Prisma 6 + PostgreSQL 16 |
 | スタイル | Tailwind CSS v4 + shadcn/ui |
 | テスト | Vitest 5 (unit) + Playwright (E2E) |
-| Linter | Biome 2 + ESLint |
+| Linter | Biome 2 |
 | デプロイ | Vercel |
 
 ### 技術スタック（変更禁止）
@@ -66,7 +66,7 @@ redmine-clone（Flask/Python実装）の完全リプレイス版として、最�
 - **bcryptjs** - パスワードハッシュ化
 
 #### 開発ツール
-- **Biome 2.4.15** - リンター・フォーマッター（基本はBiome、足りない場合のみESLint）
+- **Biome 2.4.15** - リンター・フォーマッター
 - **Vitest 5.0.1** - テストフレームワーク
 - **Husky + lint-staged** - Git hooks
 - **Turbopack** - 高速バンドラー（Next.js内蔵）
@@ -96,7 +96,7 @@ npm run db:studio    # Prisma Studio 起動
 
 - **コメント**: 日本語、「なぜ」のみ
 - **コミットメッセージ**: 英語 Conventional Commits（`feat:`, `fix:`, `chore:` 等）
-- `any` 型禁止・`@ts-ignore` 禁止・`eslint-disable` コメント禁止（根本解決する）
+- `eslint-disable` コメント・`@ts-expect-error` 禁止（根本解決する）
 - Prisma: `findFirstOrThrow` / `findUniqueOrThrow` を活用（null チェック削減）
 - `git reset --hard/--soft/--mixed` 禁止
 - `--no-verify` 禁止・`--force`（`--force-with-lease` 以外）禁止

@@ -35,8 +35,7 @@ description: task-appでPRレビューやコードレビューを行う時の規
 PRレビュー時、以下を**必ず**全diffファイルで確認すること：
 
 - [ ] `as SomeType` が含まれていないか（`as const`以外はすべて[MUST]指摘）
-- [ ] `any` が含まれていないか（`: any`, `any[]`, `<any>`, `Promise<any>` → [MUST]指摘）
-- [ ] `// @ts-ignore` / `// @ts-expect-error` が含まれていないか → [MUST]指摘
+- [ ] `// @ts-expect-error` が含まれていないか → [MUST]指摘
 - [ ] `setTimeout`/`setInterval` がタイミングハック（モーダル閉じ待ち等）として使われていないか → [MUST]指摘
 - [ ] `catch` ブロックでエラーが握りつぶされていないか（`catch {}`, `catch { console.log }` のみ） → [SUGGEST]指摘
 - [ ] マジックナンバー（`100`, `300`, `500` 等のハードコード値）がないか → [SUGGEST]指摘
