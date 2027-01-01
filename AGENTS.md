@@ -255,7 +255,7 @@ CIの `scripts/check-naming-convention.sh` が全トラックファイルを機�
 
 ## レビュー
 
-- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘と CodeRabbit の指摘をすべて解決する。
+- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、今の head に「判定: must 0件」がある事。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。すでに付いている Devin Review と CodeRabbit の指摘は、重さを問わず全部に、直した commit か直さない理由を返信し、解決してからマージする。
 
 ## 外部の skill
 
