@@ -255,7 +255,7 @@ CIの `scripts/check-naming-convention.sh` が全トラックファイルを機�
 
 ## レビュー
 
-- **bot のレビューの扱い**: Devin Review は起こさず、待たず、マージの条件にしない。マージの条件は、今の head に「判定: must 0件」がある事。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。PR に付いた Devin Review と CodeRabbit の指摘は、全部に返信し、解決してからマージする。動きの誤り・データ・安全の不具合を指す指摘は、印の色や重さの表示を問わず直し、直した commit を返信する。理由の返信だけで解決してよいのは、好みの指摘、誤検知、PR の範囲の外の指摘（不具合を除く）だけで、根拠を書く。不具合は PR の範囲の外にあっても今の PR で直し、Issue を起票しただけでは解決しない。この直しは「ついでに改善」の禁止に当たらない。
+- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘と CodeRabbit の指摘をすべて解決する。公開リポジトリの Devin Review は無料で動くので、起こして使ってよい。加えて、今の head に「判定: must 0件」がある事もマージの条件にする。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。PR に付いた Devin Review と CodeRabbit の指摘は、全部に返信する。PR の範囲の中で、動きの誤り・データ・安全の不具合を指す指摘は、印の色や重さの表示を問わず直し、直した commit を返信する。理由の返信だけで解決してよいのは、好みの指摘と誤検知だけで、根拠を書く。PR の範囲の外の指摘は `.agents/skills/rule-code-review/SKILL.md` の表に従う。
 - レビューの手順: `.agents/skills/rule-code-review/SKILL.md`
 - 手元の検査: `npm run lint && npm run type-check && npm test`
 - PR の base: `main`
