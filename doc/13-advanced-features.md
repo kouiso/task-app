@@ -314,12 +314,12 @@ export default function TasksPage() {
     }
   };
 
-  const handleBatchPriorityChange = async (priority: string) => {
+  const handleBatchPriorityChange = async (priority: 'LOW' | 'MEDIUM' | 'HIGH') => {
     if (selectedIds.length === 0) return;
 
     await batchUpdate.mutateAsync({
       taskIds: selectedIds,
-      updates: { priority: priority as any },
+      updates: { priority },
     });
 
     setAnchorEl(null);

@@ -179,6 +179,7 @@ export type ListTasksFilter = z.infer<typeof listTasksFilterSchema>;
 
 ```typescript
 // filepath: src/server/api/routers/task.ts
+import type { Prisma } from '@prisma/client';
 import { listTasksFilterSchema } from '../schemas/task';
 
 export const taskRouter = createTRPCRouter({
@@ -186,13 +187,13 @@ export const taskRouter = createTRPCRouter({
     .input(listTasksFilterSchema)
     .query(async ({ ctx, input }) => {
       // 1. where句を動的に構築
-      const whereConditions = {
+      const whereConditions: Prisma.TaskWhereInput = {
         // 本人が作成 OR 割り当てられたタスク
         OR: [
           { creatorId: ctx.user.id },
           { assigneeId: ctx.user.id },
         ],
-      } as any;
+      };
 
       // 検索テキスト: title OR description に含まれるか
       if (input.search) {
@@ -360,6 +361,7 @@ export function getPaginationParams(page: number, limit: number) {
 
 ```typescript
 // filepath: src/server/api/routers/task.ts
+import type { Prisma } from '@prisma/client';
 import { paginationSchema, getPaginationParams } from '../schemas/pagination';
 
 export const taskRouter = createTRPCRouter({
@@ -374,12 +376,12 @@ export const taskRouter = createTRPCRouter({
       const { page, limit, ...filterInput } = input;
 
       // where句を構築(Step 2.2と同じ)
-      const whereConditions = {
+      const whereConditions: Prisma.TaskWhereInput = {
         OR: [
           { creatorId: ctx.user.id },
           { assigneeId: ctx.user.id },
         ],
-      } as any;
+      };
 
       // フィルタ条件を追加(省略)
       if (filterInput.search) {
@@ -445,6 +447,7 @@ import {
   MenuItem,
 } from '@mui/material';
 import { api } from '@trpc/react';
+import type { ListTasksFilter } from '@/server/api/schemas/task';
 
 export default function TasksPage() {
   const [page, setPage] = useState(1);
@@ -459,7 +462,7 @@ export default function TasksPage() {
     page,
     limit: 20,
     search: filters.search,
-    status: filters.status as any,
+    status: filters.status as ListTasksFilter['status'],
   });
 
   const handlePageChange = (

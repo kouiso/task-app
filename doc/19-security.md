@@ -300,7 +300,7 @@ app.delete('/api/trpc/task.delete', strictLimiter, (req: Request, res: Response)
 });
 
 // エラーハンドリング
-app.use((error: any, req: Request, res: Response, next: NextFunction) => {
+app.use((error: Error & { status?: number; retryAfter?: number }, req: Request, res: Response, next: NextFunction) => {
   if (error.status === 429) { // Too Many Requests
     return res.status(429).json({
       error: 'Too many requests',

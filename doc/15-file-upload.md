@@ -70,15 +70,28 @@ CLOUDINARY_API_SECRET=your_api_secret
  * 3. 返ってきた public_id をDBに保存
  */
 
+// Upload Widget が返す値のうち、このファイルで使う項目だけを定義
+type CloudinaryUploadResult = {
+  event: string;
+  info: { public_id: string; secure_url: string };
+};
+
+type CloudinaryWidget = {
+  openUploadWidget: (
+    options: Record<string, unknown>,
+    callback: (error: unknown, result: CloudinaryUploadResult | undefined) => void
+  ) => void;
+};
+
 declare global {
   interface Window {
-    cloudinary: any;
+    cloudinary: CloudinaryWidget;
   }
 }
 
 export function openUploadWidget(
   onSuccess: (publicId: string, url: string) => void,
-  onError?: (error: any) => void
+  onError?: (error: unknown) => void
 ) {
   if (!window.cloudinary) {
     console.error('Cloudinary SDK not loaded');
@@ -95,7 +108,7 @@ export function openUploadWidget(
       multiple: false,
       tags: ['task-attachment'],
     },
-    (error: any, result: any) => {
+    (error, result) => {
       if (error) {
         onError?.(error);
       } else if (result?.event === 'success') {

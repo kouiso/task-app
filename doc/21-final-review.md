@@ -281,9 +281,9 @@ lhci autorun
 
 ```typescript
 // filepath: src/lib/web-vitals.ts
-import { getCLS, getFID, getFCP, getLCP, getTTFB } from 'web-vitals';
+import { getCLS, getFID, getFCP, getLCP, getTTFB, type Metric } from 'web-vitals';
 
-export function reportWebVitals(metric: any) {
+export function reportWebVitals(metric: Metric) {
   // Google Analytics に送信
   if (window.gtag) {
     window.gtag.event(metric.name, {
