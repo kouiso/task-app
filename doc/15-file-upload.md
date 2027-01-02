@@ -320,7 +320,7 @@ export const attachmentRouter = createTRPCRouter({
       // 1. タスク存在確認 + 権限チェック
       const task = await prisma.task.findUnique({
         where: { id: input.taskId },
-        select: { creatorId: true, assigneeId: true },
+        select: { createdById: true, assigneeId: true },
       });
 
       if (!task) {
@@ -332,7 +332,7 @@ export const attachmentRouter = createTRPCRouter({
 
       // タスク作成者 または 割り当て先のみアップロード可
       if (
-        task.creatorId !== ctx.user.id &&
+        task.createdById !== ctx.user.id &&
         task.assigneeId !== ctx.user.id
       ) {
         throw new TRPCError({
@@ -371,7 +371,7 @@ export const attachmentRouter = createTRPCRouter({
           id: true,
           publicId: true,
           uploadedBy: true,
-          task: { select: { creatorId: true } },
+          task: { select: { createdById: true } },
         },
       });
 
@@ -385,7 +385,7 @@ export const attachmentRouter = createTRPCRouter({
       // アップロード者 または タスク作成者のみ削除可
       if (
         attachment.uploadedBy !== ctx.user.id &&
-        attachment.task.creatorId !== ctx.user.id
+        attachment.task.createdById !== ctx.user.id
       ) {
         throw new TRPCError({
           code: 'FORBIDDEN',

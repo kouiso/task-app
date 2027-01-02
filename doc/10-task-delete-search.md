@@ -265,7 +265,7 @@ export const taskRouter = createTRPCRouter({
           project: {
             select: { id: true, name: true },
           },
-          creator: {
+          createdBy: {
             select: { id: true, name: true, avatar: true },
           },
           assignee: {
@@ -408,7 +408,7 @@ export const taskRouter = createTRPCRouter({
         orderBy: { [filterInput.sortBy]: filterInput.sortOrder },
         include: {
           project: { select: { id: true, name: true } },
-          creator: { select: { id: true, name: true, avatar: true } },
+          createdBy: { select: { id: true, name: true, avatar: true } },
           assignee: { select: { id: true, name: true, avatar: true } },
         },
       });
@@ -446,7 +446,7 @@ import {
   Select,
   MenuItem,
 } from '@mui/material';
-import { api } from '@trpc/react';
+import { api } from '@/trpc/react';
 import { listTasksFilterSchema } from '@/server/api/schemas/task';
 
 export default function TasksPage() {

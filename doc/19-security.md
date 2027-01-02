@@ -142,7 +142,7 @@ export const taskRouter = createTRPCRouter({
         const task = await ctx.db.task.create({
           data: {
             ...input,
-            creatorId: ctx.session.user.id,
+            createdById: ctx.session.user.id,
           },
         });
 

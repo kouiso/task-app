@@ -78,22 +78,22 @@ export function initializeSocket(httpServer: HTTPServer) {
           data: {
             content,
             taskId,
-            authorId,
+            userId: authorId,
           },
           include: {
-            author: { select: { id: true, name: true, avatar: true } },
+            user: { select: { id: true, name: true, avatar: true } },
           },
         });
 
         // タスク関与者(作成者・割り当て先)に通知
         const task = await prisma.task.findUnique({
           where: { id: taskId },
-          select: { creatorId: true, assigneeId: true },
+          select: { createdById: true, assigneeId: true },
         });
 
         if (task) {
           // 関与者の全セッションに通知
-          io?.to(`user:${task.creatorId}:online`).emit('comment:created', {
+          io?.to(`user:${task.createdById}:online`).emit('comment:created', {
             comment,
             taskId,
           });
@@ -245,7 +245,7 @@ import { api } from '@/trpc/react';
 interface RealtimeComment {
   id: string;
   content: string;
-  author: { id: string; name: string | null; avatar: string | null };
+  user: { id: string; name: string | null; avatar: string | null };
 }
 
 export default function TaskDetailPage() {
@@ -306,7 +306,7 @@ export default function TaskDetailPage() {
       <Box>
         {comments.map((comment) => (
           <Box key={comment.id}>
-            <Typography>{comment.author.name}</Typography>
+            <Typography>{comment.user.name}</Typography>
             <Typography>{comment.content}</Typography>
           </Box>
         ))}
@@ -346,10 +346,10 @@ io.on('connection', (socket: ServerSocket) => {
     try {
       const comment = await prisma.comment.findUnique({
         where: { id: commentId },
-        select: { taskId: true, authorId: true },
+        select: { taskId: true, userId: true },
       });
 
-      if (comment?.authorId === userId) {
+      if (comment?.userId === userId) {
         // 削除実行
         await prisma.comment.delete({ where: { id: commentId } });
 

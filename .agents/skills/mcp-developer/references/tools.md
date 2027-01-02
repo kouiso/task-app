@@ -210,7 +210,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (request.params.name === "query_database") {
     const { table, filter, limit } = request.params.arguments as {
       table: string;
-      filter?: Record<string, any>;
+      filter?: Record<string, unknown>;
       limit?: number;
     };
 
@@ -307,7 +307,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (request.params.name === "start_job") {
     const { jobType, params } = request.params.arguments as {
       jobType: string;
-      params: Record<string, any>;
+      params: Record<string, unknown>;
     };
 
     // Start job asynchronously

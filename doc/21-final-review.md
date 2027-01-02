@@ -281,7 +281,7 @@ lhci autorun
 
 ```typescript
 // filepath: src/lib/web-vitals.ts
-import { getCLS, getFID, getFCP, getLCP, getTTFB, type Metric } from 'web-vitals';
+import { onCLS, onINP, onFCP, onLCP, onTTFB, type Metric } from 'web-vitals';
 
 export function reportWebVitals(metric: Metric) {
   // Google Analytics に送信
@@ -297,11 +297,11 @@ export function reportWebVitals(metric: Metric) {
   console.log(metric.name, metric.value);
 }
 
-getCLS(reportWebVitals);
-getFID(reportWebVitals);
-getFCP(reportWebVitals);
-getLCP(reportWebVitals);
-getTTFB(reportWebVitals);
+onCLS(reportWebVitals);
+onINP(reportWebVitals);
+onFCP(reportWebVitals);
+onLCP(reportWebVitals);
+onTTFB(reportWebVitals);
 ```
 
 **主な Web Vitals 指標**:
@@ -310,7 +310,7 @@ getTTFB(reportWebVitals);
 指標              説明                    目標値
 ──────────────────────────────────────────────
 LCP               最大コンテンツペイント  < 2.5秒
-FID               初入力遅延              < 100ms
+INP               操作から次の描画まで    < 200ms
 CLS               累積レイアウト変動      < 0.1
 TTFB              最初のバイトまでの時間  < 600ms
 FCP               最初のコンテンツペイント < 1.8秒

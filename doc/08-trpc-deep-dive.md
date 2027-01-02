@@ -139,6 +139,7 @@ export const taskRouter = createTRPCRouter({
       if (input.projectId) {
         const project = await prisma.project.findUnique({
           where: { id: input.projectId },
+          include: { members: { where: { userId: ctx.session.userId } } },
         });
 
         if (!project) {
@@ -146,7 +147,7 @@ export const taskRouter = createTRPCRouter({
         }
 
         // プロジェクトのオーナーのみ追加可
-        if (project.ownerId !== ctx.session.userId) {
+        if (project.members[0]?.role !== 'OWNER') {
           throwForbidden('このプロジェクトにタスクを追加する権限がありません');
         }
       }
@@ -156,7 +157,7 @@ export const taskRouter = createTRPCRouter({
           title: input.title,
           description: input.description,
           projectId: input.projectId,
-          creatorId: ctx.session.userId,
+          createdById: ctx.session.userId,
           status: 'TODO',
           priority: 'MEDIUM',
         },

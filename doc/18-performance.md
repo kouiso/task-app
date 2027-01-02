@@ -69,7 +69,7 @@ export async function getTasksWithComments(taskIds: string[]) {
     where: { id: { in: taskIds } },
     include: {
       comments: true,
-      creator: { select: { id: true, name: true } },
+      createdBy: { select: { id: true, name: true } },
       assignee: { select: { id: true, name: true } },
     },
   });
@@ -92,10 +92,10 @@ export async function getTasksWithComments(taskIds: string[]) {
           id: true,
           content: true,
           createdAt: true,
-          author: { select: { id: true, name: true } },
+          user: { select: { id: true, name: true } },
         },
       },
-      creator: { select: { id: true, name: true } },
+      createdBy: { select: { id: true, name: true } },
     },
   });
 
@@ -165,11 +165,11 @@ model Task {
   title     String
   status    String   // ← WHERE status = 'TODO' で頻繁に使用
   projectId String?
-  creatorId String   // ← WHERE creatorId = xxx で使用
+  createdById String   // ← WHERE createdById = xxx で使用
 
   // インデックス設定
   @@index([status])      // status でインデックス
-  @@index([creatorId])
+  @@index([createdById])
   @@index([projectId])
   @@index([createdAt])   // ORDER BY createdAt で使用
 }
@@ -177,10 +177,10 @@ model Task {
 model Comment {
   id        String   @id @default(cuid())
   taskId    String   // ← WHERE taskId = xxx で使用
-  authorId  String
+  userId    String
 
   @@index([taskId])
-  @@index([authorId])
+  @@index([userId])
   @@index([createdAt])
 }
 
@@ -201,7 +201,7 @@ model Task {
   id        String
   status    String
   priority  String
-  creatorId String
+  createdById String
 
   // WHERE status = 'TODO' AND priority = 'HIGH' で高速
   @@index([status, priority])

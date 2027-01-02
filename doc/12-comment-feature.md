@@ -63,7 +63,7 @@ export const commentRouter = createTRPCRouter({
         where: { id: input.taskId },
         select: {
           id: true,
-          creatorId: true,
+          createdById: true,
           assigneeId: true,
           projectId: true,
         },
@@ -82,7 +82,7 @@ export const commentRouter = createTRPCRouter({
       // - 自分に割り当てられたタスク
       // - (オプション)プロジェクトメンバー
       const canAccess =
-        task.creatorId === ctx.user.id ||
+        task.createdById === ctx.user.id ||
         task.assigneeId === ctx.user.id;
 
       if (!canAccess) {
@@ -97,10 +97,10 @@ export const commentRouter = createTRPCRouter({
         data: {
           content: input.content,
           taskId: input.taskId,
-          authorId: ctx.user.id,
+          userId: ctx.user.id,
         },
         include: {
-          author: {
+          user: {
             select: { id: true, name: true, avatar: true, email: true },
           },
         },
@@ -134,7 +134,7 @@ export const commentRouter = createTRPCRouter({
       // 1. コメント取得
       const comment = await prisma.comment.findUnique({
         where: { id: input.id },
-        select: { id: true, authorId: true, taskId: true },
+        select: { id: true, userId: true, taskId: true },
       });
 
       if (!comment) {
@@ -145,7 +145,7 @@ export const commentRouter = createTRPCRouter({
       }
 
       // 2. 権限チェック: 作成者のみ削除可
-      if (comment.authorId !== ctx.user.id) {
+      if (comment.userId !== ctx.user.id) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: '自分のコメントのみ削除可能です',
@@ -190,7 +190,7 @@ export const taskRouter = createTRPCRouter({
           project: {
             select: { id: true, name: true, color: true },
           },
-          creator: {
+          createdBy: {
             select: { id: true, name: true, avatar: true, email: true },
           },
           assignee: {
@@ -198,7 +198,7 @@ export const taskRouter = createTRPCRouter({
           },
           comments: {
             include: {
-              author: {
+              user: {
                 select: { id: true, name: true, avatar: true, email: true },
               },
             },
@@ -216,7 +216,7 @@ export const taskRouter = createTRPCRouter({
 
       // 権限チェック(Day 9と同じ)
       const canAccess =
-        task.creatorId === ctx.user.id ||
+        task.createdById === ctx.user.id ||
         task.assigneeId === ctx.user.id;
 
       if (!canAccess) {
@@ -268,7 +268,7 @@ export const commentRouter = createTRPCRouter({
       // タスク存在確認 + 権限チェック
       const task = await prisma.task.findUnique({
         where: { id: input.taskId },
-        select: { creatorId: true, assigneeId: true },
+        select: { createdById: true, assigneeId: true },
       });
 
       if (!task) {
@@ -279,7 +279,7 @@ export const commentRouter = createTRPCRouter({
       }
 
       if (
-        task.creatorId !== ctx.user.id &&
+        task.createdById !== ctx.user.id &&
         task.assigneeId !== ctx.user.id
       ) {
         throw new TRPCError({
@@ -300,7 +300,7 @@ export const commentRouter = createTRPCRouter({
       const comments = await prisma.comment.findMany({
         where: { taskId: input.taskId },
         include: {
-          author: {
+          user: {
             select: { id: true, name: true, avatar: true },
           },
         },
@@ -355,7 +355,7 @@ import { useParams } from 'next/navigation';
 interface CommentItem {
   id: string;
   content: string;
-  author: {
+  user: {
     id: string;
     name: string;
     avatar: string | null;
@@ -440,10 +440,10 @@ export default function TaskDetailPage() {
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Avatar
-                src={task.creator?.avatar || undefined}
+                src={task.createdBy?.avatar || undefined}
                 sx={{ width: 24, height: 24 }}
               />
-              <Typography>{task.creator?.name}</Typography>
+              <Typography>{task.createdBy?.name}</Typography>
             </Box>
           </Box>
 
@@ -514,7 +514,7 @@ export default function TaskDetailPage() {
               <Box key={comment.id} sx={{ mb: 2, pb: 2, borderBottom: '1px solid #eee' }}>
                 <Box sx={{ display: 'flex', gap: 2 }}>
                   <Avatar
-                    src={comment.author.avatar || undefined}
+                    src={comment.user.avatar || undefined}
                     sx={{ width: 32, height: 32 }}
                   />
 
@@ -527,7 +527,7 @@ export default function TaskDetailPage() {
                       }}
                     >
                       <Typography variant='subtitle2'>
-                        {comment.author.name}
+                        {comment.user.name}
                       </Typography>
 
                       <Typography variant='caption' color='textSecondary'>

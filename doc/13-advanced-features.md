@@ -61,7 +61,7 @@ export const taskRouter = createTRPCRouter({
         where: { id: input.taskId },
         select: {
           id: true,
-          creatorId: true,
+          createdById: true,
           assigneeId: true,
           projectId: true,
         },
@@ -75,7 +75,7 @@ export const taskRouter = createTRPCRouter({
       }
 
       // 作成者のみ割り当て可
-      if (task.creatorId !== ctx.user.id) {
+      if (task.createdById !== ctx.user.id) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'このタスクの割り当てを変更する権限がありません',
@@ -108,10 +108,7 @@ export const taskRouter = createTRPCRouter({
           const isProjectMember = await prisma.project.findUnique({
             where: {
               id: task.projectId,
-              OR: [
-                { ownerId: input.assigneeId },
-                { members: { some: { id: input.assigneeId } } },
-              ],
+              members: { some: { userId: input.assigneeId } },
             },
           });
 
@@ -131,7 +128,7 @@ export const taskRouter = createTRPCRouter({
         data: { assigneeId: input.assigneeId },
         include: {
           assignee: { select: { id: true, name: true, avatar: true } },
-          creator: { select: { id: true, name: true } },
+          createdBy: { select: { id: true, name: true } },
         },
       });
 
@@ -141,7 +138,7 @@ export const taskRouter = createTRPCRouter({
           action: 'TASK_ASSIGNED',
           taskId: input.taskId,
           userId: ctx.user.id,
-          description: `${updated.creator.name} が ${input.assigneeId ? updated.assignee?.name : '(割り当て解除)'} に割り当てました`,
+          description: `${updated.createdBy.name} が ${input.assigneeId ? updated.assignee?.name : '(割り当て解除)'} に割り当てました`,
           oldValue: oldAssigneeId,
           newValue: input.assigneeId,
         },
@@ -188,7 +185,7 @@ export const taskRouter = createTRPCRouter({
         where: { id: { in: input.taskIds } },
         select: {
           id: true,
-          creatorId: true,
+          createdById: true,
           title: true,
         },
         take: 3,
@@ -196,7 +193,7 @@ export const taskRouter = createTRPCRouter({
 
       // すべてのタスクが同じユーザーが作成したものか、3つサンプルで確認
       const allOwned = tasksToUpdate.every(
-        (t) => t.creatorId === ctx.user.id
+        (t) => t.createdById === ctx.user.id
       );
 
       if (!allOwned) {
@@ -484,7 +481,7 @@ export const activityLogRouter = createTRPCRouter({
       // タスク存在確認 + 権限チェック
       const task = await prisma.task.findUnique({
         where: { id: input.taskId },
-        select: { creatorId: true, assigneeId: true },
+        select: { createdById: true, assigneeId: true },
       });
 
       if (!task) {
@@ -495,7 +492,7 @@ export const activityLogRouter = createTRPCRouter({
       }
 
       if (
-        task.creatorId !== ctx.user.id &&
+        task.createdById !== ctx.user.id &&
         task.assigneeId !== ctx.user.id
       ) {
         throw new TRPCError({
@@ -628,7 +625,7 @@ export function ActivityLog({ taskId }: { taskId: string }) {
 - **assign**: 割り当て先を変更
 - **batchUpdate**: updateMany で複数更新
 - **ActivityLog**: すべての変更を記録(監査ログ)
-- **権限**: creator のみバッチ操作可
+- **権限**: 作成者のみバッチ操作可
 - **Timeline**: 活動履歴を視覚的に表示
 
 次回(Day 14)は Week 2のまとめ・デプロイ準備です。

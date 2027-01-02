@@ -226,13 +226,13 @@ export const taskRouter = createTRPCRouter({
         // 現在のユーザーが作成したタスク
         // OR 割り当てられたタスク
         OR: [
-          { creatorId: ctx.session.userId },
+          { createdById: ctx.session.userId },
           { assigneeId: ctx.session.userId },
         ],
       },
       include: {
         project: true,
-        creator: {
+        createdBy: {
           select: { id: true, name: true, avatar: true },
         },
         assignee: {
@@ -253,10 +253,10 @@ export const taskRouter = createTRPCRouter({
         where: { id: input.id },
         include: {
           project: true,
-          creator: true,
+          createdBy: true,
           assignee: true,
           comments: {
-            include: { author: true },
+            include: { user: true },
             orderBy: { createdAt: 'desc' },
           },
         },
@@ -264,7 +264,7 @@ export const taskRouter = createTRPCRouter({
 
       // 権限チェック: 本人、割り当て先、プロジェクトメンバーのみアクセス可
       if (
-        task?.creatorId !== ctx.session.userId &&
+        task?.createdById !== ctx.session.userId &&
         task?.assigneeId !== ctx.session.userId
       ) {
         throw new Error('このタスクにはアクセスできません');

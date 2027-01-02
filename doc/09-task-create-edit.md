@@ -128,7 +128,7 @@ export const taskRouter = createTRPCRouter({
       if (input.projectId) {
         const project = await prisma.project.findUnique({
           where: { id: input.projectId },
-          select: { id: true, ownerId: true },
+          select: { id: true },
         });
 
         if (!project) {
@@ -138,14 +138,11 @@ export const taskRouter = createTRPCRouter({
           });
         }
 
-        // プロジェクトのオーナー OR メンバーのみ タスク追加可
+        // プロジェクトのメンバー(オーナーを含む)のみ タスク追加可
         const isMember = await prisma.project.findUnique({
           where: {
             id: input.projectId,
-            OR: [
-              { ownerId: ctx.user.id },
-              { members: { some: { id: ctx.user.id } } },
-            ],
+            members: { some: { userId: ctx.user.id } },
           },
         });
 
@@ -185,7 +182,7 @@ export const taskRouter = createTRPCRouter({
           title: input.title,
           description: input.description,
           projectId: input.projectId,
-          creatorId: ctx.user.id,
+          createdById: ctx.user.id,
           assigneeId: input.assigneeId,
           priority: input.priority,
           dueDate: input.dueDate ? new Date(input.dueDate) : null,
@@ -193,7 +190,7 @@ export const taskRouter = createTRPCRouter({
         },
         include: {
           project: true,
-          creator: {
+          createdBy: {
             select: { id: true, name: true, avatar: true },
           },
           assignee: {
@@ -215,7 +212,7 @@ export const taskRouter = createTRPCRouter({
 2. プロジェクト存在 & 権限確認
 3. 割り当て先ユーザー確認
 4. DB に Task を INSERT
-5. 関連データ(creator, assignee, project)も同時に取得
+5. 関連データ(createdBy, assignee, project)も同時に取得
 ```
 
 ---
@@ -243,7 +240,7 @@ update: protectedProcedure
       where: { id },
       select: {
         id: true,
-        creatorId: true,
+        createdById: true,
         assigneeId: true,
         status: true,
       },
@@ -258,7 +255,7 @@ update: protectedProcedure
 
     // 作成者 OR 割り当て先のみ編集可
     const isOwnerOrAssignee =
-      task.creatorId === ctx.user.id || task.assigneeId === ctx.user.id;
+      task.createdById === ctx.user.id || task.assigneeId === ctx.user.id;
 
     if (!isOwnerOrAssignee) {
       throw new TRPCError({
@@ -295,7 +292,7 @@ update: protectedProcedure
       data: updateData,
       include: {
         project: true,
-        creator: {
+        createdBy: {
           select: { id: true, name: true, avatar: true },
         },
         assignee: {
@@ -335,7 +332,7 @@ updateStatus: protectedProcedure
       where: { id: input.id },
       select: {
         id: true,
-        creatorId: true,
+        createdById: true,
         assigneeId: true,
         status: true,
       },
@@ -350,7 +347,7 @@ updateStatus: protectedProcedure
 
     // 権限: 作成者 OR 割り当て先
     if (
-      task.creatorId !== ctx.user.id &&
+      task.createdById !== ctx.user.id &&
       task.assigneeId !== ctx.user.id
     ) {
       throw new TRPCError({
@@ -386,7 +383,7 @@ updatePriority: protectedProcedure
   .mutation(async ({ ctx, input }) => {
     const task = await prisma.task.findUnique({
       where: { id: input.id },
-      select: { id: true, creatorId: true, assigneeId: true },
+      select: { id: true, createdById: true, assigneeId: true },
     });
 
     if (!task) {
@@ -397,7 +394,7 @@ updatePriority: protectedProcedure
     }
 
     if (
-      task.creatorId !== ctx.user.id &&
+      task.createdById !== ctx.user.id &&
       task.assigneeId !== ctx.user.id
     ) {
       throw new TRPCError({

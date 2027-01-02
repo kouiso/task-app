@@ -127,7 +127,7 @@ describe('Task Router', () => {
       // アサーション
       expect(result).toBeDefined();
       expect(result.title).toBe('テストタスク');
-      expect(result.creatorId).toBe('user_1');
+      expect(result.createdById).toBe('user_1');
       expect(result.status).toBe('TODO');
     });
 
@@ -179,7 +179,7 @@ describe('Task Router', () => {
       // すべてのタスクが、ユーザーが作成者 OR 割り当て先
       result.forEach((task) => {
         const isCreatorOrAssignee =
-          task.creatorId === 'user_1' || task.assigneeId === 'user_1';
+          task.createdById === 'user_1' || task.assigneeId === 'user_1';
         expect(isCreatorOrAssignee).toBe(true);
       });
     });
