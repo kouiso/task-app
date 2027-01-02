@@ -115,12 +115,17 @@ export const taskRouter = createTRPCRouter({
       });
 
       // 4. アクティビティログに記録
+      // 担当は作成者以外のメンバーも変えられるので、名前は操作した人のものを引く
+      const actor = await prisma.user.findUniqueOrThrow({
+        where: { id: ctx.session.userId },
+        select: { name: true },
+      });
       await prisma.activityLog.create({
         data: {
           action: 'TASK_ASSIGNED',
           taskId: input.taskId,
           userId: ctx.session.userId,
-          description: `${updated.createdBy.name} が ${input.assigneeId ? updated.assignee?.name : '(割り当て解除)'} に割り当てました`,
+          description: `${actor.name} が ${input.assigneeId ? updated.assignee?.name : '(割り当て解除)'} に割り当てました`,
           oldValue: oldAssigneeId,
           newValue: input.assigneeId,
         },

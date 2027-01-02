@@ -178,12 +178,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 **コードの仕組み解説**:
 
+この API は、`publicId` から添付の行を引き、削除してよい人かを確かめてから Cloudinary を消します。Step 2.1 の Attachment テーブルと Step 2.2 の `_helpers/attachment.ts` を使うので、型が通るのはその2つを作った後です。
+
 ```typescript
 // filepath: src/app/api/cloudinary/delete/route.ts
 import { v2 as cloudinary } from 'cloudinary';
 import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
+import { findDeletableAttachment } from '@/server/api/routers/_helpers/attachment';
 import { TRPCError } from '@trpc/server';
+import { getHTTPStatusCodeFromError } from '@trpc/server/http';
 
 cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
@@ -202,6 +207,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // protectedProcedure と同じく、無効化された人と古いセッションは断る
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { isActive: true, sessionVersion: true },
+    });
+    if (!user?.isActive || ('sv' in session && session.sv !== user.sessionVersion)) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
     // public_id を取得
     const { publicId } = await request.json();
     if (!publicId) {
@@ -210,6 +227,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // 添付の行が無い publicId と、削除してよい人でない場合はここで断る
+    await findDeletableAttachment({ publicId }, session.userId);
 
     // Cloudinary から削除
     const result = await cloudinary.uploader.destroy(publicId);
@@ -224,6 +244,12 @@ export async function POST(request: NextRequest) {
       result: result.result,
     });
   } catch (error) {
+    if (error instanceof TRPCError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: getHTTPStatusCodeFromError(error) }
+      );
+    }
     console.error('Cloudinary delete error:', error);
     return NextResponse.json(
       { error: 'Failed to delete file' },
@@ -297,21 +323,77 @@ npx prisma migrate dev --name add_attachments
 **コードの仕組み解説**:
 
 ```typescript
+// filepath: src/server/api/routers/_helpers/attachment.ts
+import { TRPCError } from '@trpc/server';
+import { prisma } from '@/lib/prisma';
+import { findTaskWithPermission } from './permission';
+
+// DB の行を消す API と Cloudinary を消す API で、同じ条件を使う
+export const findDeletableAttachment = async (
+  where: { id: string } | { publicId: string },
+  userId: string
+) => {
+  const attachment = await prisma.attachment.findUnique({
+    where,
+    select: {
+      id: true,
+      publicId: true,
+      uploadedBy: true,
+      taskId: true,
+      task: { select: { createdById: true } },
+    },
+  });
+
+  if (!attachment) {
+    throw new TRPCError({
+      code: 'NOT_FOUND',
+      message: 'ファイルが見つかりません',
+    });
+  }
+
+  // 今も編集権限があることを確かめる
+  await findTaskWithPermission(attachment.taskId, userId, 'canEdit');
+
+  // そのうえで、アップロード者 または タスク作成者のみ削除可
+  if (attachment.uploadedBy !== userId && attachment.task.createdById !== userId) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: '削除する権限がありません',
+    });
+  }
+
+  return attachment;
+};
+```
+
+```typescript
 // filepath: src/server/api/routers/attachment.ts
 import { prisma } from '@/lib/prisma';
 import { protectedProcedure, createTRPCRouter } from '../trpc';
 import { z } from 'zod';
-import { TRPCError } from '@trpc/server';
+import { findDeletableAttachment } from './_helpers/attachment';
 import { findTaskWithPermission } from './_helpers/permission';
 
-const uploadSchema = z.object({
-  taskId: z.string(),
-  publicId: z.string(),
-  url: z.string().url(),
-  fileName: z.string(),
-  fileSize: z.number(),
-  mimeType: z.string(),
-});
+const cloudinaryUrlPrefix = `https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/`;
+
+const uploadSchema = z
+  .object({
+    taskId: z.string(),
+    publicId: z.string().min(1),
+    url: z.string().url().startsWith(cloudinaryUrlPrefix),
+    fileName: z.string(),
+    fileSize: z.number(),
+    mimeType: z.string(),
+  })
+  // 値は画面から来るので形だけを確かめる。まだ登録されていないファイルの登録はこれでは防げない
+  .refine(
+    (v) => {
+      // 画像は publicId の後に拡張子が付き、その他のファイルは publicId で終わる
+      const path = decodeURIComponent(new URL(v.url).pathname);
+      return path.endsWith(`/${v.publicId}`) || path.includes(`/${v.publicId}.`);
+    },
+    { message: 'URL と publicId が一致しません' }
+  );
 
 export const attachmentRouter = createTRPCRouter({
   // ファイルアップロード情報を保存
@@ -345,40 +427,9 @@ export const attachmentRouter = createTRPCRouter({
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       // 1. ファイル取得 + 権限チェック
-      const attachment = await prisma.attachment.findUnique({
-        where: { id: input.id },
-        select: {
-          id: true,
-          publicId: true,
-          uploadedBy: true,
-          taskId: true,
-          task: { select: { createdById: true } },
-        },
-      });
+      await findDeletableAttachment({ id: input.id }, ctx.session.userId);
 
-      if (!attachment) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'ファイルが見つかりません',
-        });
-      }
-
-      // 今も編集権限があることを確かめる
-      await findTaskWithPermission(attachment.taskId, ctx.session.userId, 'canEdit');
-
-      // そのうえで、アップロード者 または タスク作成者のみ削除可
-      if (
-        attachment.uploadedBy !== ctx.session.userId &&
-        attachment.task.createdById !== ctx.session.userId
-      ) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: '削除する権限がありません',
-        });
-      }
-
-      // 2. Cloudinary から削除(API経由)
-      // (別途実装: フロント側で削除 → Cloudinary → DB)
+      // 2. Cloudinary 側は、画面がこの前に削除 API(Step 1.2)を呼んで消す
 
       // 3. DB から削除
       await prisma.attachment.delete({
@@ -417,6 +468,7 @@ import {
 } from '@mui/material';
 import Image from 'next/image';
 import { Delete, Download } from '@mui/icons-material';
+import { deleteFile } from '@/lib/cloudinary';
 import { api } from '@/trpc/react';
 
 interface Attachment {
@@ -443,6 +495,17 @@ export function AttachmentList({
       await utils.task.getById.invalidate({ id: taskId });
     },
   });
+
+  // Cloudinary を先に消す。DB の行を先に消すと、削除 API が publicId から権限を確かめられなくなる
+  const handleDelete = async (attachment: Attachment) => {
+    try {
+      await deleteFile(attachment.publicId);
+    } catch {
+      alert('ファイル削除に失敗しました');
+      return;
+    }
+    deleteAttachment.mutate({ id: attachment.id });
+  };
 
   return (
     <Box sx={{ mt: 3 }}>
@@ -528,9 +591,7 @@ export function AttachmentList({
                   size='small'
                   className='delete-btn'
                   sx={{ opacity: 0, transition: 'opacity 0.2s' }}
-                  onClick={() =>
-                    deleteAttachment.mutate({ id: attachment.id })
-                  }
+                  onClick={() => void handleDelete(attachment)}
                   disabled={deleteAttachment.isPending}
                 >
                   <Delete />

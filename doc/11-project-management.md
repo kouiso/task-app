@@ -369,7 +369,7 @@ export const projectRouter = createTRPCRouter({
       }
 
       // 4. メンバー削除
-      // 担当が残ると、外した人がそのタスクを読み続けられるので、未完了の担当も同時に外す
+      // 担当が残るとメンバーでない人が担当者になるので、未完了の担当も同時に外す
       const [updated] = await prisma.$transaction([
         prisma.project.update({
           where: { id: input.projectId },

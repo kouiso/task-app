@@ -100,13 +100,13 @@ process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/task_app_test'
 // filepath: src/__tests__/server/routers/task.test.ts
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { taskRouter } from '@/server/api/routers/task';
-import { createTRPCMsw } from '@trpc/msw';
 
 describe('Task Router', () => {
   describe('task.create', () => {
     it('正しい入力でタスク作成できる', async () => {
       const mockCtx = {
-        session: { userId: 'user_1' },
+        // sv はテスト用 DB の user_1 の sessionVersion と同じ値にする
+        session: { userId: 'user_1', sv: 0 },
         user: {
           id: 'user_1',
           email: 'test@example.com',
@@ -140,35 +140,41 @@ describe('Task Router', () => {
 
       const caller = taskRouter.createCaller(mockCtx);
 
-      expect(async () => {
-        await caller.create({
+      // 入力は正しくして、認証だけで落ちるようにする
+      await expect(
+        caller.create({
           title: 'テストタスク',
           priority: 'MEDIUM',
-        });
-      }).rejects.toThrow('UNAUTHORIZED');
+          projectId: 'project_1',
+        })
+      ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     });
 
     it('タイトルが空の場合、BAD_REQUEST', async () => {
       const mockCtx = {
-        session: { userId: 'user_1' },
+        // sv はテスト用 DB の user_1 の sessionVersion と同じ値にする
+        session: { userId: 'user_1', sv: 0 },
         user: { id: 'user_1', email: 'test@example.com', role: 'USER', name: 'User' },
       };
 
       const caller = taskRouter.createCaller(mockCtx);
 
-      expect(async () => {
-        await caller.create({
+      // タイトル以外は正しくして、空のタイトルだけで落ちるようにする
+      await expect(
+        caller.create({
           title: '', // 空
           priority: 'MEDIUM',
-        });
-      }).rejects.toThrow('BAD_REQUEST');
+          projectId: 'project_1',
+        })
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     });
   });
 
   describe('task.list', () => {
     it('ユーザーのタスク一覧を取得', async () => {
       const mockCtx = {
-        session: { userId: 'user_1' },
+        // sv はテスト用 DB の user_1 の sessionVersion と同じ値にする
+        session: { userId: 'user_1', sv: 0 },
         user: { id: 'user_1', email: 'test@example.com', role: 'USER', name: 'User' },
       };
 
