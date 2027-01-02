@@ -306,7 +306,7 @@ export function getSocket() {
 ```
 
 ```typescript
-// filepath: src/components/socket-provider.tsx
+// filepath: src/component/socket-provider.tsx
 'use client';
 
 import { useEffect } from 'react';
@@ -337,7 +337,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 'use client';
 
 import { Toaster } from 'react-hot-toast';
-import { SocketProvider } from '@/components/socket-provider';
+import { SocketProvider } from '@/component/socket-provider';
 import { TRPCReactProvider } from '@/trpc/react';
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -367,6 +367,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { Box, Typography, TextField, Button } from '@mui/material';
 import { getSocket } from '@/lib/socket';
 import { api } from '@/trpc/react';
 
@@ -538,7 +540,7 @@ useEffect(() => {
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/online-users.tsx
+// filepath: src/component/online-users.tsx
 'use client';
 
 import { useEffect, useState } from 'react';

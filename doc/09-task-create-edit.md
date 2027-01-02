@@ -390,20 +390,31 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  Typography,
 } from '@mui/material';
 import { api } from '@/trpc/react';
-import { TaskPriority } from '@prisma/client';
+
+// API が受け取る優先度はこの3つだけ
+const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH'] as const;
+type Priority = (typeof PRIORITIES)[number];
 
 export default function CreateTaskPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    title: string;
+    description: string;
+    projectId: string;
+    priority: Priority;
+    dueDate: string;
+    assigneeId: string;
+  }>({
     title: '',
     description: '',
     projectId: '',
-    priority: 'MEDIUM' as TaskPriority,
+    priority: 'MEDIUM',
     dueDate: '',
     assigneeId: '',
   });
@@ -515,7 +526,7 @@ export default function CreateTaskPage() {
             onChange={(e) =>
               setFormData({
                 ...formData,
-                priority: e.target.value as TaskPriority,
+                priority: PRIORITIES.find((p) => p === e.target.value) ?? 'MEDIUM',
               })
             }
           >

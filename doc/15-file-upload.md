@@ -418,6 +418,17 @@ import { attachmentRouter } from './routers/attachment';
 
 ### Part 3: 画像プレビュー・表示(15分)
 
+画面で添付を表示できるように、`task.getById` が添付も返すようにします。
+
+```typescript
+// filepath: src/server/api/routers/task.ts (抜粋)
+// getById の include の中に足す
+          attachments: {
+            include: { user: { select: { id: true, name: true, avatar: true } } },
+            orderBy: { createdAt: 'desc' },
+          },
+```
+
 #### Step 3.1: ファイル表示UI(所要時間:15分)
 
 **このステップで学ぶこと**: Next.js Image コンポーネントで最適化。
@@ -427,7 +438,7 @@ import { attachmentRouter } from './routers/attachment';
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/attachment-list.tsx
+// filepath: src/component/attachment-list.tsx
 'use client';
 
 import { useState } from 'react';
@@ -451,7 +462,7 @@ interface Attachment {
   fileSize: number;
   mimeType: string;
   uploadedBy: string;
-  user: { id: string; name: string; avatar: string | null };
+  user: { id: string; name: string | null; avatar: string | null };
 }
 
 export function AttachmentList({

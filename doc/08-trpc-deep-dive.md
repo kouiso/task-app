@@ -179,7 +179,7 @@ export const taskRouter = createTRPCRouter({
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/forms/task-create-form.tsx
+// filepath: src/component/forms/task-create-form.tsx
 'use client';
 
 import { useState } from 'react';
@@ -441,60 +441,45 @@ export const createCallerFactory = t.createCallerFactory;
 
 ```typescript
 // filepath: src/server/api/middleware/logger.ts
-import { Context } from '../trpc';
+import type { Context } from '../trpc';
 
-export function createLoggerMiddleware() {
-  return async (opts: {
-    ctx: Context;
-    type: 'query' | 'mutation';
-    path: string;
-    input: unknown;
-    rawInput: unknown;
-  }) => {
-    const start = Date.now();
-
-    console.log(`[${opts.type.toUpperCase()}] ${opts.path}`);
-    console.log(`User: ${opts.ctx.session?.userId || 'anonymous'}`);
-    console.log(`Input:`, opts.input);
-
-    try {
-      const result = await opts.next();
-      const duration = Date.now() - start;
-
-      console.log(`✓ Success (${duration}ms)`);
-      return result;
-    } catch (error) {
-      const duration = Date.now() - start;
-
-      console.error(`✗ Error (${duration}ms):`, error);
-      throw error;
-    }
-  };
+interface LoggerOptions<TResult> {
+  ctx: Context;
+  type: 'query' | 'mutation' | 'subscription';
+  path: string;
+  next: () => Promise<TResult>;
 }
 
-// tRPC 初期化時に追加
-const t = initTRPC.context<typeof createTRPCContext>().create({
-  isServer: true,
-  allowOutsideOfServer: true,
-});
+export function createLoggerMiddleware() {
+  return async <TResult extends { ok: boolean }>(opts: LoggerOptions<TResult>) => {
+    const start = Date.now();
+    const result = await opts.next();
+    const duration = Date.now() - start;
+    const user = opts.ctx.session?.userId ?? 'anonymous';
+    const mark = result.ok ? '✓ Success' : '✗ Error';
 
+    console.log(`[${opts.type.toUpperCase()}] ${opts.path} user=${user} ${mark} (${duration}ms)`);
+    return result;
+  };
+}
+```
+
+`next()` は後ろの処理がエラーになっても例外を投げず、`ok: false` の結果を返します。そのため成功と失敗は `result.ok` で見分けます。入力値はログに出しません。ログイン API の入力にはパスワードが含まれるためです。
+
+使うときは `trpc.ts` のプロシージャに `.use()` でつなぎます。
+
+```typescript
+// filepath: src/server/api/trpc.ts (抜粋)
+import { createLoggerMiddleware } from './middleware/logger';
+
+// publicProcedure の定義に .use() を足す
 export const publicProcedure = t.procedure.use(createLoggerMiddleware());
-export const protectedProcedure = t.procedure
-  .use(createLoggerMiddleware())
-  .use(authMiddleware);
 ```
 
 **ログ出力例**:
 ```
-[MUTATION] task.create
-User: user_123
-Input: { title: 'Review PR', projectId: 'proj_456' }
-✓ Success (145ms)
-
-[QUERY] task.list
-User: user_123
-Input: {}
-✓ Success (89ms)
+[MUTATION] task.create user=user_123 ✓ Success (145ms)
+[QUERY] task.list user=user_123 ✓ Success (89ms)
 ```
 
 ---
@@ -513,6 +498,7 @@ Input: {}
 // filepath: src/server/api/routers/admin.ts
 import { adminProcedure, createTRPCRouter } from '../trpc';
 import { prisma } from '@/lib/prisma';
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
 export const adminRouter = createTRPCRouter({

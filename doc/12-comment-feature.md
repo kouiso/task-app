@@ -139,6 +139,18 @@ export const commentRouter = createTRPCRouter({
 
 ---
 
+作ったルーターは `root.ts` に登録します。登録しないと、画面から `api.comment` を呼べません。
+
+```typescript
+// filepath: src/server/api/root.ts (2行を足す)
+import { commentRouter } from './routers/comment';
+
+// createTRPCRouter({ ... }) の中に足す
+  comment: commentRouter,
+```
+
+---
+
 ### Part 2: タスク詳細・コメント表示(20分)
 
 #### Step 2.1: タスク詳細APIにコメント含める(所要時間:10分)

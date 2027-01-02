@@ -497,7 +497,7 @@ export const authRouter = createTRPCRouter({
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/layout/app-layout.tsx
+// filepath: src/component/layout/app-layout.tsx
 'use client';
 
 import { api } from '@/trpc/react';

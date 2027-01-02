@@ -31,6 +31,12 @@ Material-UI(MUI)は、Googleのマテリアルデザインに基づいた**最�
 
 ### Part 1: テーマとProvider(15分)
 
+この章から後のコードは Material-UI(MUI)を使います。配布した `package.json` には入っていないので、先に追加します。
+
+```bash
+npm install @mui/material@^5 @mui/icons-material@^5 @emotion/react @emotion/styled
+```
+
 #### Step 1.1: MUIテーマの設定を理解する(所要時間:8分)
 
 **このステップで学ぶこと**: MUIのテーマシステムとカスタマイズ方法。

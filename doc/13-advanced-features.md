@@ -295,6 +295,7 @@ import {
   Button,
   Menu,
   MenuItem,
+  Typography,
 } from '@mui/material';
 import { api } from '@/trpc/react';
 
@@ -428,6 +429,47 @@ export default function TasksPage() {
 
 ---
 
+#### Step 2.3: 担当者の候補を返すAPI
+
+配布した `task-dialog.tsx` は、担当者の選択肢を `api.search.getMembersByProject` から取ります。このルーターはまだ無いので作ります。メンバー以外に名前やメールを返さないように、呼んだ人がメンバーかを先に確かめます。
+
+```typescript
+// filepath: src/server/api/routers/search.ts
+import { TRPCError } from '@trpc/server';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { createTRPCRouter, protectedProcedure } from '../trpc';
+import { USER_SELECT } from './_helpers/select';
+
+export const searchRouter = createTRPCRouter({
+  getMembersByProject: protectedProcedure
+    .input(z.object({ projectId: z.string().cuid() }))
+    .query(async ({ ctx, input }) => {
+      const members = await prisma.projectMember.findMany({
+        where: { projectId: input.projectId },
+        select: { userId: true, user: { select: USER_SELECT } },
+        orderBy: { user: { name: 'asc' } },
+      });
+      if (!members.some((m) => m.userId === ctx.session.userId)) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'このプロジェクトのメンバーではありません' });
+      }
+      return members.map((m) => m.user);
+    }),
+});
+```
+
+作ったルーターは `root.ts` に登録します。登録しないと、画面から `api.search` を呼べません。
+
+```typescript
+// filepath: src/server/api/root.ts (2行を足す)
+import { searchRouter } from './routers/search';
+
+// createTRPCRouter({ ... }) の中に足す
+  search: searchRouter,
+```
+
+---
+
 ### Part 3: アクティビティログ(20分)
 
 #### Step 3.1: ActityLog テーブルとスキーマ(所要時間:10分)
@@ -553,21 +595,29 @@ export const activityLogRouter = createTRPCRouter({
 
 **ログ表示UI**:
 
+時系列の表示に使う `Timeline` は `@mui/lab` にあります。先に追加します。
+
+```bash
+npm install @mui/lab@^5.0.0-alpha
+```
+
 ```typescript
-// filepath: src/components/activity-log.tsx
+// filepath: src/component/activity-log.tsx
 'use client';
 
 import {
   Box,
   Typography,
   Avatar,
+} from '@mui/material';
+import {
   Timeline,
   TimelineItem,
   TimelineSeparator,
   TimelineConnector,
   TimelineContent,
   TimelineDot,
-} from '@mui/material';
+} from '@mui/lab';
 import { api } from '@/trpc/react';
 
 export function ActivityLog({ taskId }: { taskId: string }) {
@@ -608,6 +658,16 @@ export function ActivityLog({ taskId }: { taskId: string }) {
     </Box>
   );
 }
+```
+
+作ったルーターは `root.ts` に登録します。登録しないと、画面から `api.activityLog` を呼べません。
+
+```typescript
+// filepath: src/server/api/root.ts (2行を足す)
+import { activityLogRouter } from './routers/activity-log';
+
+// createTRPCRouter({ ... }) の中に足す
+  activityLog: activityLogRouter,
 ```
 
 ---

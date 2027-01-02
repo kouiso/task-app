@@ -109,7 +109,7 @@ export default function DashboardLayout({
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/layout/dashboard-nav.tsx
+// filepath: src/component/layout/dashboard-nav.tsx
 'use client';
 
 import {
