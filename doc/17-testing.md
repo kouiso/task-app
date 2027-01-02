@@ -246,7 +246,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: 'npx tsx server.ts',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
   },

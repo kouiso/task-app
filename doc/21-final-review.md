@@ -41,7 +41,7 @@
 
 ```bash
 # テスト環境起動
-npm run dev
+npx tsx server.ts
 # http://localhost:3000 にアクセス
 
 ## 🎯 シナリオ 1: 新規ユーザー登録
