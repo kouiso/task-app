@@ -43,12 +43,24 @@
 npm install socket.io socket.io-client
 ```
 
+接続してよい人は、配布済みの `src/lib/session.ts` が発行する Cookie(名前は `session`、中身は JWT)で確かめます。tRPC と同じく、無効化された人と古いセッションは断ります。
+
 ```typescript
 // filepath: src/server/socket.ts
 import { Server as HTTPServer } from 'http';
 import { Socket as ServerSocket, Server } from 'socket.io';
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hasPermission } from '@/lib/constant/roles';
+import { verifySessionToken } from '@/lib/session';
+
+// 文字数の条件は Day 12 の comment.create と同じ
+const createCommentSchema = z.object({
+  taskId: z.string().min(1),
+  content: z.string().min(1).max(500),
+});
+
+const deleteCommentSchema = z.object({ commentId: z.string().min(1) });
 
 let io: Server | null = null;
 
@@ -61,25 +73,33 @@ export function initializeSocket(httpServer: HTTPServer) {
     },
   });
 
-  // 接続の前に、Cookie の sessionToken を Session テーブルで確かめる。
+  // 接続の前に、Cookie の session(JWT)を確かめる。
   // ブラウザが送る userId は書き換えられるので、本人の判定に使わない。
   io.use(async (socket, next) => {
-    const token = /(?:^|;\s*)sessionToken=([^;]+)/.exec(
-      socket.handshake.headers.cookie ?? ''
-    )?.[1];
-    const session = token
-      ? await prisma.session.findUnique({
-          where: { sessionToken: token },
-          include: { user: { select: { isActive: true } } },
-        })
-      : null;
+    // ここで例外を受けないと、DB の読み取りの失敗でサーバーが止まる
+    try {
+      const token = /(?:^|;\s*)session=([^;]+)/.exec(
+        socket.handshake.headers.cookie ?? ''
+      )?.[1];
+      const session = token ? await verifySessionToken(token) : null;
+      const user = session
+        ? await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { isActive: true, sessionVersion: true },
+          })
+        : null;
 
-    if (!session || session.expires < new Date() || !session.user.isActive) {
-      return next(new Error('ログインが必要です'));
+      // ログアウトやパスワード変更の前に発行された JWT は sessionVersion が合わない
+      if (!session || !user?.isActive || user.sessionVersion !== session.sv) {
+        return next(new Error('ログインが必要です'));
+      }
+
+      socket.data.userId = session.userId;
+      next();
+    } catch (error) {
+      console.error('[Socket] Auth error:', error);
+      next(new Error('接続の確認に失敗しました'));
     }
-
-    socket.data.userId = session.userId;
-    next();
   });
 
   io.on('connection', (socket: ServerSocket) => {
@@ -93,10 +113,11 @@ export function initializeSocket(httpServer: HTTPServer) {
 
     // コメント投稿イベント
     socket.on('comment:create', async (data) => {
-      const { taskId, content } = data;
-
       try {
-        // 保存の前に、このタスクを見てよい人か確かめる(Day 12 の comment.create と同じ条件)
+        // 中身の無い送信もここで断る
+        const { taskId, content } = createCommentSchema.parse(data);
+
+        // 保存の前に、このタスクにコメントしてよい人か確かめる(Day 12 の comment.create と同じ条件)
         const task = await prisma.task.findUnique({
           where: { id: taskId },
           select: { project: { select: { members: { select: { userId: true, role: true } } } } },
@@ -361,9 +382,9 @@ io.on('connection', (socket: ServerSocket) => {
 
   // コメント削除イベント
   socket.on('comment:delete', async (data) => {
-    const { commentId } = data;
-
     try {
+      const { commentId } = deleteCommentSchema.parse(data);
+
       const comment = await prisma.comment.findUnique({
         where: { id: commentId },
         select: {

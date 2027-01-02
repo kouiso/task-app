@@ -242,15 +242,8 @@ update: protectedProcedure
     // 1. タスク存在確認 + 権限チェック
     const task = await findTaskWithPermission(id, ctx.session.userId, 'canEdit');
 
-    // 2. 完了済みタスクの制限チェック
-    if (task.status === 'DONE' && updateData.status !== 'DONE') {
-      throw new TRPCError({
-        code: 'BAD_REQUEST',
-        message: '完了済みのタスクは戻すことはできません',
-      });
-    }
-
-    // 3. プロジェクト変更時の権限チェック
+    // 状態の変更とその制限は updateStatus が受け持つ
+    // 2. プロジェクト変更時の権限チェック
     const targetProjectId = updateData.projectId ?? task.projectId;
     const isProjectChanging = targetProjectId !== task.projectId;
     if (isProjectChanging) {
@@ -263,7 +256,7 @@ update: protectedProcedure
       assertMemberPermission(destination ? [destination] : [], 'canEdit');
     }
 
-    // 4. 担当者の確認
+    // 3. 担当者の確認
     let assigneeId = updateData.assigneeId;
     if (assigneeId) {
       await assertTaskAssigneeBelongsToProject(targetProjectId, assigneeId);
@@ -277,7 +270,7 @@ update: protectedProcedure
       if (!stillMember) assigneeId = null;
     }
 
-    // 5. タスクを更新
+    // 4. タスクを更新
     const updatedTask = await prisma.task.update({
       where: { id },
       data: { ...updateData, assigneeId },
