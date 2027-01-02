@@ -5,7 +5,7 @@
 | 学習目標 | 実務での活用場面 | 習得レベル |
 |---------|---------------|----------|
 | **WebSocket 通信** | リアルタイム更新 | ✅ 複数クライアント間で同期できる |
-| **新規コメント通知** | リアルタイム表示 | ✅ コメント投稿直後に全員に通知 |
+| **新規コメント通知** | リアルタイム表示 | ✅ コメント投稿直後に関係者に通知 |
 | **オンライン状態表示** | プレゼンス | ✅ ユーザーのオンライン状態表示 |
 
 ## 💼 なぜこれを学ぶのか?
@@ -48,6 +48,7 @@ npm install socket.io socket.io-client
 import { Server as HTTPServer } from 'http';
 import { Socket as ServerSocket, Server } from 'socket.io';
 import { prisma } from '@/lib/prisma';
+import { hasPermission } from '@/lib/constant/roles';
 
 let io: Server | null = null;
 
@@ -56,11 +57,33 @@ export function initializeSocket(httpServer: HTTPServer) {
     cors: {
       origin: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
       methods: ['GET', 'POST'],
+      credentials: true, // Cookie を受け取る
     },
   });
 
+  // 接続の前に、Cookie の sessionToken を Session テーブルで確かめる。
+  // ブラウザが送る userId は書き換えられるので、本人の判定に使わない。
+  io.use(async (socket, next) => {
+    const token = /(?:^|;\s*)sessionToken=([^;]+)/.exec(
+      socket.handshake.headers.cookie ?? ''
+    )?.[1];
+    const session = token
+      ? await prisma.session.findUnique({
+          where: { sessionToken: token },
+          include: { user: { select: { isActive: true } } },
+        })
+      : null;
+
+    if (!session || session.expires < new Date() || !session.user.isActive) {
+      return next(new Error('ログインが必要です'));
+    }
+
+    socket.data.userId = session.userId;
+    next();
+  });
+
   io.on('connection', (socket: ServerSocket) => {
-    const userId = socket.handshake.auth.userId;
+    const userId: string = socket.data.userId;
 
     console.log(`[Socket] User ${userId} connected`);
 
@@ -70,41 +93,39 @@ export function initializeSocket(httpServer: HTTPServer) {
 
     // コメント投稿イベント
     socket.on('comment:create', async (data) => {
-      const { taskId, content, userId: authorId } = data;
+      const { taskId, content } = data;
 
       try {
+        // 保存の前に、このタスクを見てよい人か確かめる(Day 12 の comment.create と同じ条件)
+        const task = await prisma.task.findUnique({
+          where: { id: taskId },
+          select: { project: { select: { members: { select: { userId: true, role: true } } } } },
+        });
+        const members = task?.project.members ?? [];
+        const me = members.find((m) => m.userId === userId);
+
+        if (!me || !hasPermission(me.role, 'canEdit')) {
+          socket.emit('error', { message: 'このタスクにコメントする権限がありません' });
+          return;
+        }
+
         // コメント保存(API経由も可)
         const comment = await prisma.comment.create({
           data: {
             content,
             taskId,
-            userId: authorId,
+            userId,
           },
           include: {
             user: { select: { id: true, name: true, avatar: true } },
           },
         });
 
-        // タスク関与者(作成者・割り当て先)に通知
-        const task = await prisma.task.findUnique({
-          where: { id: taskId },
-          select: { createdById: true, assigneeId: true },
+        // 今のプロジェクトのメンバーに通知
+        io?.to(members.map((m) => `user:${m.userId}:online`)).emit('comment:created', {
+          comment,
+          taskId,
         });
-
-        if (task) {
-          // 関与者の全セッションに通知
-          io?.to(`user:${task.createdById}:online`).emit('comment:created', {
-            comment,
-            taskId,
-          });
-
-          if (task.assigneeId) {
-            io?.to(`user:${task.assigneeId}:online`).emit('comment:created', {
-              comment,
-              taskId,
-            });
-          }
-        }
 
         // クライアントへ確認
         socket.emit('comment:created:success', { comment });
@@ -114,7 +135,7 @@ export function initializeSocket(httpServer: HTTPServer) {
     });
 
     // ユーザーのオンライン状態を通知
-    socket.on('user:online', async (userId) => {
+    socket.on('user:online', async () => {
       const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { id: true, name: true, avatar: true },
@@ -157,11 +178,11 @@ import { io, Socket } from 'socket.io-client';
 
 let socket: Socket | null = null;
 
-export function connectSocket(userId: string) {
+export function connectSocket() {
   if (socket?.connected) return socket;
 
   socket = io(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000', {
-    auth: { userId },
+    withCredentials: true, // 本人はサーバーが Cookie から決める
     reconnection: true,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 5000,
@@ -170,7 +191,7 @@ export function connectSocket(userId: string) {
 
   socket.on('connect', () => {
     console.log('[Socket] Connected to server');
-    socket?.emit('user:online', userId);
+    socket?.emit('user:online');
   });
 
   socket.on('disconnect', () => {
@@ -209,7 +230,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (session?.user) {
-      connectSocket(session.user.id);
+      connectSocket();
     }
 
     return () => {
@@ -227,9 +248,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
 #### Step 2.1: コメント投稿・リアルタイム受信(所要時間:10分)
 
-**このステップで学ぶこと**: WebSocket でコメントをリアルタイムで全員に配信。
+**このステップで学ぶこと**: WebSocket でコメントを、プロジェクトのメンバーにリアルタイムで配信。
 
-**なぜ必要?**: 複数人が同じタスクを見ている場合、コメント投稿直後に全員の画面に表示される。
+**なぜ必要?**: 複数人が同じタスクを見ている場合、コメント投稿直後にほかのメンバーの画面に表示される。
 
 **コードの仕組み解説**:
 
@@ -289,7 +310,6 @@ export default function TaskDetailPage() {
       // socket?.emit('comment:create', {
       //   taskId,
       //   content: newComment,
-      //   userId: session.user.id,
       // });
 
       setNewComment('');
@@ -328,9 +348,9 @@ export default function TaskDetailPage() {
 
 #### Step 2.2: コメント削除・リアルタイム同期(所要時間:10分)
 
-**このステップで学ぶこと**: 削除も WebSocket で全員に通知。
+**このステップで学ぶこと**: 削除も WebSocket で通知。
 
-**なぜ必要?**: 誰かが削除したコメントは、全員の画面から消える。
+**なぜ必要?**: 誰かが削除したコメントは、メンバーの画面から消える。
 
 **コードの仕組み解説**:
 
@@ -341,20 +361,34 @@ io.on('connection', (socket: ServerSocket) => {
 
   // コメント削除イベント
   socket.on('comment:delete', async (data) => {
-    const { commentId, taskId } = data;
+    const { commentId } = data;
 
     try {
       const comment = await prisma.comment.findUnique({
         where: { id: commentId },
-        select: { taskId: true, userId: true },
+        select: {
+          userId: true,
+          taskId: true,
+          task: {
+            select: {
+              project: { select: { members: { select: { userId: true, role: true } } } },
+            },
+          },
+        },
       });
 
-      if (comment?.userId === userId) {
+      const members = comment?.task.project.members ?? [];
+      const me = members.find((m) => m.userId === userId);
+
+      // 自分のコメントで、今も編集権限がある人だけが削除できる
+      if (comment?.userId === userId && me && hasPermission(me.role, 'canEdit')) {
         // 削除実行
         await prisma.comment.delete({ where: { id: commentId } });
 
-        // 全クライアントに通知
-        io?.to(`task:${taskId}`).emit('comment:deleted', { commentId });
+        // 今のプロジェクトのメンバーにだけ通知する(送られた taskId は使わない)
+        io?.to(members.map((m) => `user:${m.userId}:online`)).emit('comment:deleted', {
+          commentId,
+        });
 
         socket.emit('comment:deleted:success');
       }
@@ -493,6 +527,7 @@ export default function Dashboard() {
 - **WebSocket**: サーバー ↔ クライアント の双方向通信
 - **Socket.io**: WebSocket のラッパー(フォールバック対応)
 - **ルーム**: user:xxx:online で特定ユーザーに送信
+- **本人の確認**: userId はサーバーがセッションから決め、投稿と削除のたびに権限を確かめる
 - **イベント**: comment:created, user:online など
 - **再接続**: 自動的に再接続(reconnectionAttempts)
 

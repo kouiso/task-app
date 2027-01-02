@@ -45,6 +45,7 @@ import { prisma } from '@/lib/prisma';
 import { protectedProcedure, createTRPCRouter } from '../trpc';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
+import { findTaskWithPermission } from './_helpers/permission';
 
 const createCommentSchema = z.object({
   taskId: z.string().min(1, 'タスクIDが必須です'),
@@ -58,46 +59,15 @@ export const commentRouter = createTRPCRouter({
   create: protectedProcedure
     .input(createCommentSchema)
     .mutation(async ({ ctx, input }) => {
-      // 1. タスク存在確認 + 権限チェック
-      const task = await prisma.task.findUnique({
-        where: { id: input.taskId },
-        select: {
-          id: true,
-          createdById: true,
-          assigneeId: true,
-          projectId: true,
-        },
-      });
-
-      if (!task) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'タスクが見つかりません',
-        });
-      }
-
-      // このタスクにアクセス可能か確認
-      // パターン:
-      // - 自分が作成したタスク
-      // - 自分に割り当てられたタスク
-      // - (オプション)プロジェクトメンバー
-      const canAccess =
-        task.createdById === ctx.user.id ||
-        task.assigneeId === ctx.user.id;
-
-      if (!canAccess) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: 'このタスクにコメントする権限がありません',
-        });
-      }
+      // 1. タスク存在確認 + 権限チェック(VIEWER は投稿できない)
+      await findTaskWithPermission(input.taskId, ctx.session.userId, 'canEdit');
 
       // 2. コメント作成
       const comment = await prisma.comment.create({
         data: {
           content: input.content,
           taskId: input.taskId,
-          userId: ctx.user.id,
+          userId: ctx.session.userId,
         },
         include: {
           user: {
@@ -107,7 +77,7 @@ export const commentRouter = createTRPCRouter({
       });
 
       console.log(
-        `[AUDIT] Comment created: ${comment.id} on task ${input.taskId} by ${ctx.user.id}`
+        `[AUDIT] Comment created: ${comment.id} on task ${input.taskId} by ${ctx.session.userId}`
       );
 
       return comment;
@@ -119,7 +89,7 @@ export const commentRouter = createTRPCRouter({
 
 #### Step 1.2: コメント削除mutation(所要時間:13分)
 
-**このステップで学ぶこと**: 自分のコメントのみ削除可能。
+**このステップで学ぶこと**: 自分のコメントのみ削除可能。プロジェクトの編集権限も必要です。
 
 **なぜ必要?**: 誰でも誰のコメントでも削除できたら、議論が破壊されます。
 
@@ -144,8 +114,9 @@ export const commentRouter = createTRPCRouter({
         });
       }
 
-      // 2. 権限チェック: 作成者のみ削除可
-      if (comment.userId !== ctx.user.id) {
+      // 2. 権限チェック: 今も編集権限があり、投稿者本人だけが削除可
+      await findTaskWithPermission(comment.taskId, ctx.session.userId, 'canEdit');
+      if (comment.userId !== ctx.session.userId) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: '自分のコメントのみ削除可能です',
@@ -158,7 +129,7 @@ export const commentRouter = createTRPCRouter({
       });
 
       console.log(
-        `[AUDIT] Comment deleted: ${input.id} by ${ctx.user.id}`
+        `[AUDIT] Comment deleted: ${input.id} by ${ctx.session.userId}`
       );
 
       return { success: true };
@@ -180,6 +151,8 @@ export const commentRouter = createTRPCRouter({
 
 ```typescript
 // filepath: src/server/api/routers/task.ts
+import { assertMemberPermission } from './_helpers/permission';
+
 export const taskRouter = createTRPCRouter({
   getById: protectedProcedure
     .input(z.object({ id: z.string() }))
@@ -188,7 +161,13 @@ export const taskRouter = createTRPCRouter({
         where: { id: input.id },
         include: {
           project: {
-            select: { id: true, name: true, color: true },
+            select: {
+              id: true,
+              name: true,
+              color: true,
+              // 自分のメンバー情報だけを取り、権限の確認に使う
+              members: { where: { userId: ctx.session.userId }, select: { role: true } },
+            },
           },
           createdBy: {
             select: { id: true, name: true, avatar: true, email: true },
@@ -214,17 +193,8 @@ export const taskRouter = createTRPCRouter({
         });
       }
 
-      // 権限チェック(Day 9と同じ)
-      const canAccess =
-        task.createdById === ctx.user.id ||
-        task.assigneeId === ctx.user.id;
-
-      if (!canAccess) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: 'このタスクにはアクセス権限がありません',
-        });
-      }
+      // 権限チェック: プロジェクトのメンバーだけが読める
+      assertMemberPermission(task.project.members);
 
       return task;
     }),
@@ -254,6 +224,8 @@ orderBy: { createdAt: 'desc' }
 
 ```typescript
 // filepath: src/server/api/routers/comment.ts
+import { findTaskWithPermission } from './_helpers/permission';
+
 export const commentRouter = createTRPCRouter({
   // タスクのコメント一覧
   listByTask: protectedProcedure
@@ -265,28 +237,8 @@ export const commentRouter = createTRPCRouter({
       })
     )
     .query(async ({ ctx, input }) => {
-      // タスク存在確認 + 権限チェック
-      const task = await prisma.task.findUnique({
-        where: { id: input.taskId },
-        select: { createdById: true, assigneeId: true },
-      });
-
-      if (!task) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'タスクが見つかりません',
-        });
-      }
-
-      if (
-        task.createdById !== ctx.user.id &&
-        task.assigneeId !== ctx.user.id
-      ) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: 'アクセス権限がありません',
-        });
-      }
+      // タスク存在確認 + 権限チェック(メンバーなら読める)
+      await findTaskWithPermission(input.taskId, ctx.session.userId);
 
       // コメント数を取得
       const total = await prisma.comment.count({

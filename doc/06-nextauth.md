@@ -111,7 +111,10 @@ export async function getSession() {
 
   const session = await prisma.session.findUnique({
     where: { sessionToken },
-    include: { user: true },
+    // password(ハッシュ)を持ち回らないように、使う項目だけを取る
+    include: {
+      user: { select: { id: true, email: true, name: true, role: true, isActive: true } },
+    },
   });
 
   if (!session || session.expires < new Date()) {
@@ -156,6 +159,8 @@ async function registerUser(email: string, password: string) {
       role: 'USER',
       isActive: true,
     },
+    // password(ハッシュ)を呼び出し元へ返さないように、返す項目を選ぶ
+    select: { id: true, email: true, name: true, role: true },
   });
 
   return user;
@@ -178,7 +183,8 @@ async function loginUser(email: string, password: string) {
     throw new Error('パスワードが正しくありません');
   }
 
-  return user;
+  // password(ハッシュ)は照合にだけ使い、返さない
+  return { id: user.id, email: user.email, name: user.name, role: user.role };
 }
 ```
 

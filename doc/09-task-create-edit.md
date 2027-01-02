@@ -49,7 +49,7 @@ import { TaskStatus, TaskPriority } from '@prisma/client';
  *
  * title: 1-100文字(必須)
  * description: オプション、1000文字以内
- * projectId: オプション(プロジェクト指定)
+ * projectId: 必須(タスクは必ずプロジェクトに属する)
  * priority: LOW | MEDIUM | HIGH (デフォルト MEDIUM)
  * dueDate: 未来日のみ
  * assigneeId: オプション(他のユーザーに割り当て)
@@ -66,7 +66,7 @@ export const createTaskSchema = z.object({
     .optional()
     .nullable(),
 
-  projectId: z.string().optional().nullable(),
+  projectId: z.string().min(1, 'プロジェクトを選んでください'),
 
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
 
@@ -119,40 +119,42 @@ import { createTaskSchema, updateTaskSchema } from '../schemas/task';
 import { createTRPCRouter, protectedProcedure } from '../trpc';
 import { prisma } from '@/lib/prisma';
 import { TRPCError } from '@trpc/server';
+import { assertMemberPermission, findTaskWithPermission } from './_helpers/permission';
+
+// 担当者にできるのは、そのプロジェクトのメンバーだけ
+async function assertTaskAssigneeBelongsToProject(projectId: string, assigneeId: string) {
+  const member = await prisma.projectMember.findUnique({
+    where: { userId_projectId: { userId: assigneeId, projectId } },
+    select: { id: true },
+  });
+
+  if (!member) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: '担当者にはこのプロジェクトのメンバーを指定してください',
+    });
+  }
+}
 
 export const taskRouter = createTRPCRouter({
   create: protectedProcedure
     .input(createTaskSchema)
     .mutation(async ({ ctx, input }) => {
-      // 1. プロジェクトが指定されている場合、存在確認 + 権限チェック
-      if (input.projectId) {
-        const project = await prisma.project.findUnique({
-          where: { id: input.projectId },
-          select: { id: true },
+      // 1. プロジェクトの存在確認 + 権限チェック
+      const project = await prisma.project.findUnique({
+        where: { id: input.projectId },
+        include: { members: { where: { userId: ctx.session.userId } } },
+      });
+
+      if (!project) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'プロジェクトが見つかりません',
         });
-
-        if (!project) {
-          throw new TRPCError({
-            code: 'NOT_FOUND',
-            message: 'プロジェクトが見つかりません',
-          });
-        }
-
-        // プロジェクトのメンバー(オーナーを含む)のみ タスク追加可
-        const isMember = await prisma.project.findUnique({
-          where: {
-            id: input.projectId,
-            members: { some: { userId: ctx.user.id } },
-          },
-        });
-
-        if (!isMember) {
-          throw new TRPCError({
-            code: 'FORBIDDEN',
-            message: 'このプロジェクトにはアクセス権限がありません',
-          });
-        }
       }
+
+      // 閲覧だけの VIEWER は追加できない
+      assertMemberPermission(project.members, 'canEdit');
 
       // 2. 割り当て先ユーザーが存在するか確認
       if (input.assigneeId) {
@@ -174,6 +176,8 @@ export const taskRouter = createTRPCRouter({
             message: '無効なユーザーには割り当てられません',
           });
         }
+
+        await assertTaskAssigneeBelongsToProject(input.projectId, input.assigneeId);
       }
 
       // 3. タスクを作成
@@ -182,7 +186,7 @@ export const taskRouter = createTRPCRouter({
           title: input.title,
           description: input.description,
           projectId: input.projectId,
-          createdById: ctx.user.id,
+          createdById: ctx.session.userId,
           assigneeId: input.assigneeId,
           priority: input.priority,
           dueDate: input.dueDate ? new Date(input.dueDate) : null,
@@ -199,7 +203,7 @@ export const taskRouter = createTRPCRouter({
         },
       });
 
-      console.log(`[AUDIT] Task created: ${task.id} by ${ctx.user.id}`);
+      console.log(`[AUDIT] Task created: ${task.id} by ${ctx.session.userId}`);
 
       return task;
     }),
@@ -221,9 +225,9 @@ export const taskRouter = createTRPCRouter({
 
 #### Step 2.1: 編集権限の確認(所要時間:10分)
 
-**このステップで学ぶこと**: 自分のタスク OR 割り当てられたタスクのみ編集可。
+**このステップで学ぶこと**: プロジェクトで編集権限(canEdit)を持つメンバーだけが編集可。VIEWER は編集できません。
 
-**なぜ必要?**: 他人のタスクを編集させてはいけません。
+**なぜ必要?**: 他人のタスクを編集させてはいけません。`findTaskWithPermission` は、タスクの取得と権限の確認をまとめた配布済みの関数です。別のプロジェクトへ移す時は移動先の権限も確かめ、移動先のメンバーでない担当者は外します。
 
 **コードの仕組み解説**:
 
@@ -236,33 +240,7 @@ update: protectedProcedure
     const { id, ...updateData } = input;
 
     // 1. タスク存在確認 + 権限チェック
-    const task = await prisma.task.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        createdById: true,
-        assigneeId: true,
-        status: true,
-      },
-    });
-
-    if (!task) {
-      throw new TRPCError({
-        code: 'NOT_FOUND',
-        message: 'タスクが見つかりません',
-      });
-    }
-
-    // 作成者 OR 割り当て先のみ編集可
-    const isOwnerOrAssignee =
-      task.createdById === ctx.user.id || task.assigneeId === ctx.user.id;
-
-    if (!isOwnerOrAssignee) {
-      throw new TRPCError({
-        code: 'FORBIDDEN',
-        message: 'このタスクを編集する権限がありません',
-      });
-    }
+    const task = await findTaskWithPermission(id, ctx.session.userId, 'canEdit');
 
     // 2. 完了済みタスクの制限チェック
     if (task.status === 'DONE' && updateData.status !== 'DONE') {
@@ -273,23 +251,36 @@ update: protectedProcedure
     }
 
     // 3. プロジェクト変更時の権限チェック
-    if (updateData.projectId && updateData.projectId !== task.projectId) {
-      const newProject = await prisma.project.findUnique({
-        where: { id: updateData.projectId },
+    const targetProjectId = updateData.projectId ?? task.projectId;
+    const isProjectChanging = targetProjectId !== task.projectId;
+    if (isProjectChanging) {
+      // 参加していないプロジェクトへ移せないように、移動先の権限も確かめる
+      const destination = await prisma.projectMember.findUnique({
+        where: {
+          userId_projectId: { userId: ctx.session.userId, projectId: targetProjectId },
+        },
       });
-
-      if (!newProject) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'プロジェクトが見つかりません',
-        });
-      }
+      assertMemberPermission(destination ? [destination] : [], 'canEdit');
     }
 
-    // 4. タスクを更新
+    // 4. 担当者の確認
+    let assigneeId = updateData.assigneeId;
+    if (assigneeId) {
+      await assertTaskAssigneeBelongsToProject(targetProjectId, assigneeId);
+    } else if (assigneeId === undefined && isProjectChanging && task.assigneeId) {
+      // 移動先のメンバーでない担当者は外す
+      const stillMember = await prisma.projectMember.findUnique({
+        where: {
+          userId_projectId: { userId: task.assigneeId, projectId: targetProjectId },
+        },
+      });
+      if (!stillMember) assigneeId = null;
+    }
+
+    // 5. タスクを更新
     const updatedTask = await prisma.task.update({
       where: { id },
-      data: updateData,
+      data: { ...updateData, assigneeId },
       include: {
         project: true,
         createdBy: {
@@ -301,7 +292,7 @@ update: protectedProcedure
       },
     });
 
-    console.log(`[AUDIT] Task updated: ${id} by ${ctx.user.id}`);
+    console.log(`[AUDIT] Task updated: ${id} by ${ctx.session.userId}`);
 
     return updatedTask;
   }),
@@ -328,33 +319,8 @@ updateStatus: protectedProcedure
     })
   )
   .mutation(async ({ ctx, input }) => {
-    const task = await prisma.task.findUnique({
-      where: { id: input.id },
-      select: {
-        id: true,
-        createdById: true,
-        assigneeId: true,
-        status: true,
-      },
-    });
-
-    if (!task) {
-      throw new TRPCError({
-        code: 'NOT_FOUND',
-        message: 'タスクが見つかりません',
-      });
-    }
-
-    // 権限: 作成者 OR 割り当て先
-    if (
-      task.createdById !== ctx.user.id &&
-      task.assigneeId !== ctx.user.id
-    ) {
-      throw new TRPCError({
-        code: 'FORBIDDEN',
-        message: 'このタスクを変更する権限がありません',
-      });
-    }
+    // 権限: canEdit(VIEWER は不可)
+    const task = await findTaskWithPermission(input.id, ctx.session.userId, 'canEdit');
 
     // DONE → TODO への戻し禁止
     if (task.status === 'DONE' && input.status !== 'DONE') {
@@ -381,27 +347,7 @@ updatePriority: protectedProcedure
     })
   )
   .mutation(async ({ ctx, input }) => {
-    const task = await prisma.task.findUnique({
-      where: { id: input.id },
-      select: { id: true, createdById: true, assigneeId: true },
-    });
-
-    if (!task) {
-      throw new TRPCError({
-        code: 'NOT_FOUND',
-        message: 'タスクが見つかりません',
-      });
-    }
-
-    if (
-      task.createdById !== ctx.user.id &&
-      task.assigneeId !== ctx.user.id
-    ) {
-      throw new TRPCError({
-        code: 'FORBIDDEN',
-        message: '権限がありません',
-      });
-    }
+    await findTaskWithPermission(input.id, ctx.session.userId, 'canEdit');
 
     const updated = await prisma.task.update({
       where: { id: input.id },
@@ -484,7 +430,7 @@ export default function CreateTaskPage() {
       await createTask.mutateAsync({
         title: formData.title,
         description: formData.description || null,
-        projectId: formData.projectId || null,
+        projectId: formData.projectId,
         priority: formData.priority,
         dueDate: formData.dueDate || null,
         assigneeId: formData.assigneeId || null,
@@ -543,7 +489,6 @@ export default function CreateTaskPage() {
             }
             disabled={loading || projects.isLoading}
           >
-            <MenuItem value=''>なし</MenuItem>
             {projects.data?.map((p) => (
               <MenuItem key={p.id} value={p.id}>
                 {p.name}
@@ -637,7 +582,7 @@ export default function CreateTaskPage() {
    - [ ] タスクをDB保存
 
 3. **タスク編集API**
-   - [ ] 編集権限チェック(作成者 OR 割り当て先)
+   - [ ] 編集権限チェック(VIEWER を除くメンバー)
    - [ ] ステータス・優先度の個別変更
 
 4. **フロント連携**
@@ -651,7 +596,7 @@ export default function CreateTaskPage() {
 
 - **Zod**: 型安全なバリデーション
 - **mutation**: データ変更API
-- **権限チェック**: 本人のタスクのみ編集
+- **権限チェック**: プロジェクトの編集権限を持つメンバーが編集
 - **useMutation**: フロント側のフック
 - **キャッシュ管理**: invalidate で再フェッチ
 

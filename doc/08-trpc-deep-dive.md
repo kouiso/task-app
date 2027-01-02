@@ -116,6 +116,8 @@ export function throwConflict(message: string): never {
 
 **実際の使用例**:
 
+この例は FORBIDDEN の返し方を見るために、追加できる人を OWNER だけに絞っています。Day 9 で作る create では、VIEWER を除くメンバー(canEdit)が追加できます。
+
 ```typescript
 // filepath: src/server/api/routers/task.ts
 import { throwBadRequest, throwNotFound, throwForbidden } from '../utils/errors';
@@ -126,7 +128,7 @@ export const taskRouter = createTRPCRouter({
       z.object({
         title: z.string().min(1, 'タイトルは必須です'),
         description: z.string().optional(),
-        projectId: z.string().optional(),
+        projectId: z.string().min(1, 'プロジェクトを選んでください'),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -135,21 +137,19 @@ export const taskRouter = createTRPCRouter({
         throwBadRequest('タイトルは100文字以内です');
       }
 
-      // プロジェクトが存在するか確認
-      if (input.projectId) {
-        const project = await prisma.project.findUnique({
-          where: { id: input.projectId },
-          include: { members: { where: { userId: ctx.session.userId } } },
-        });
+      // プロジェクトが存在するか確認(タスクは必ずプロジェクトに属する)
+      const project = await prisma.project.findUnique({
+        where: { id: input.projectId },
+        include: { members: { where: { userId: ctx.session.userId } } },
+      });
 
-        if (!project) {
-          throwNotFound('プロジェクト');
-        }
+      if (!project) {
+        throwNotFound('プロジェクト');
+      }
 
-        // プロジェクトのオーナーのみ追加可
-        if (project.members[0]?.role !== 'OWNER') {
-          throwForbidden('このプロジェクトにタスクを追加する権限がありません');
-        }
+      // プロジェクトのオーナーのみ追加可
+      if (project.members[0]?.role !== 'OWNER') {
+        throwForbidden('このプロジェクトにタスクを追加する権限がありません');
       }
 
       const task = await prisma.task.create({
@@ -285,7 +285,6 @@ export function TaskCreateForm() {
           }
           disabled={createTask.isPending || projects.isLoading}
         >
-          <MenuItem value=''>なし</MenuItem>
           {projects.data?.map((p) => (
             <MenuItem key={p.id} value={p.id}>
               {p.name}

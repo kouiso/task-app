@@ -121,7 +121,8 @@ describe('Task Router', () => {
         title: 'テストタスク',
         description: 'テスト用',
         priority: 'HIGH',
-        projectId: null,
+        // user_1 がメンバーのプロジェクトを、テスト用 DB に用意しておく
+        projectId: 'project_1',
       });
 
       // アサーション
@@ -176,11 +177,9 @@ describe('Task Router', () => {
       const result = await caller.list();
 
       expect(Array.isArray(result)).toBe(true);
-      // すべてのタスクが、ユーザーが作成者 OR 割り当て先
+      // user_1 が参加するのは project_1 だけ、という前提で用意したテスト用 DB
       result.forEach((task) => {
-        const isCreatorOrAssignee =
-          task.createdById === 'user_1' || task.assigneeId === 'user_1';
-        expect(isCreatorOrAssignee).toBe(true);
+        expect(task.projectId).toBe('project_1');
       });
     });
   });

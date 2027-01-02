@@ -77,7 +77,7 @@ export const projectRouter = createTRPCRouter({
           color: input.color,
           // 作成者を OWNER ロールのメンバーとして登録
           members: {
-            create: { userId: ctx.user.id, role: 'OWNER' },
+            create: { userId: ctx.session.userId, role: 'OWNER' },
           },
         },
         include: {
@@ -92,7 +92,7 @@ export const projectRouter = createTRPCRouter({
       });
 
       console.log(
-        `[AUDIT] Project created: ${project.id} by ${ctx.user.id}`
+        `[AUDIT] Project created: ${project.id} by ${ctx.session.userId}`
       );
 
       return project;
@@ -103,7 +103,7 @@ export const projectRouter = createTRPCRouter({
 **Prismaリレーション**:
 ```typescript
 members: {
-  create: { userId: ctx.user.id, role: 'OWNER' }
+  create: { userId: ctx.session.userId, role: 'OWNER' }
 }
 // → 中間テーブル ProjectMember に行を作り、作成者をオーナーにする
 // (User は新しく作らず、userId で既存ユーザーを指す)
@@ -126,7 +126,7 @@ export const projectRouter = createTRPCRouter({
   list: protectedProcedure.query(async ({ ctx }) => {
     const projects = await prisma.project.findMany({
       where: {
-        members: { some: { userId: ctx.user.id } },
+        members: { some: { userId: ctx.session.userId } },
       },
       include: {
         members: {
@@ -178,7 +178,7 @@ export const projectRouter = createTRPCRouter({
       }
 
       // 権限チェック: メンバー(オーナーを含む)のみアクセス可
-      const isMember = project.members.some((m) => m.userId === ctx.user.id);
+      const isMember = project.members.some((m) => m.userId === ctx.session.userId);
 
       if (!isMember) {
         throw new TRPCError({
@@ -239,7 +239,7 @@ export const projectRouter = createTRPCRouter({
 
       // オーナーのみメンバー追加可
       const isOwner = project.members.some(
-        (m) => m.userId === ctx.user.id && m.role === 'OWNER'
+        (m) => m.userId === ctx.session.userId && m.role === 'OWNER'
       );
       if (!isOwner) {
         throw new TRPCError({
@@ -297,7 +297,7 @@ export const projectRouter = createTRPCRouter({
       });
 
       console.log(
-        `[AUDIT] Member added: ${input.userId} to ${input.projectId} by ${ctx.user.id}`
+        `[AUDIT] Member added: ${input.userId} to ${input.projectId} by ${ctx.session.userId}`
       );
 
       return updated;
@@ -346,9 +346,9 @@ export const projectRouter = createTRPCRouter({
       // ケース1: オーナー → 誰でも削除可
       // ケース2: メンバー → 自分自身のみ削除(退出)可
       const isOwner = project.members.some(
-        (m) => m.userId === ctx.user.id && m.role === 'OWNER'
+        (m) => m.userId === ctx.session.userId && m.role === 'OWNER'
       );
-      const isOwnRemoval = input.userId === ctx.user.id;
+      const isOwnRemoval = input.userId === ctx.session.userId;
 
       if (!isOwner && !isOwnRemoval) {
         throw new TRPCError({
@@ -369,26 +369,37 @@ export const projectRouter = createTRPCRouter({
       }
 
       // 4. メンバー削除
-      const updated = await prisma.project.update({
-        where: { id: input.projectId },
-        data: {
-          members: {
-            deleteMany: { userId: input.userId },
+      // 担当が残ると、外した人がそのタスクを読み続けられるので、未完了の担当も同時に外す
+      const [updated] = await prisma.$transaction([
+        prisma.project.update({
+          where: { id: input.projectId },
+          data: {
+            members: {
+              deleteMany: { userId: input.userId },
+            },
           },
-        },
-        include: {
-          members: {
-            include: {
-              user: {
-                select: { id: true, name: true, avatar: true },
+          include: {
+            members: {
+              include: {
+                user: {
+                  select: { id: true, name: true, avatar: true },
+                },
               },
             },
           },
-        },
-      });
+        }),
+        prisma.task.updateMany({
+          where: {
+            projectId: input.projectId,
+            assigneeId: input.userId,
+            status: { notIn: ['DONE', 'CANCELLED'] },
+          },
+          data: { assigneeId: null },
+        }),
+      ]);
 
       console.log(
-        `[AUDIT] Member removed: ${input.userId} from ${input.projectId} by ${ctx.user.id}`
+        `[AUDIT] Member removed: ${input.userId} from ${input.projectId} by ${ctx.session.userId}`
       );
 
       return updated;
@@ -427,7 +438,7 @@ export const projectRouter = createTRPCRouter({
         });
       }
 
-      const isMember = project.members.some((m) => m.userId === ctx.user.id);
+      const isMember = project.members.some((m) => m.userId === ctx.session.userId);
 
       if (!isMember) {
         throw new TRPCError({

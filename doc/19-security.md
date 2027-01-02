@@ -67,8 +67,7 @@ export const createTaskSchema = z.object({
 
   projectId: z
     .string()
-    .cuid('有効なプロジェクトIDが必要です')
-    .optional(),
+    .cuid('有効なプロジェクトIDが必要です'),
 
   assigneeId: z
     .string()
@@ -130,6 +129,7 @@ export type SearchTaskInput = z.infer<typeof searchTaskSchema>;
 // filepath: src/server/api/routers/task.ts
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
 import { createTaskSchema, searchTaskSchema } from '@/server/api/validators/task';
+import { prisma } from '@/lib/prisma';
 import { TRPCError } from '@trpc/server';
 
 export const taskRouter = createTRPCRouter({
@@ -137,12 +137,43 @@ export const taskRouter = createTRPCRouter({
   create: protectedProcedure
     .input(createTaskSchema) // ← Zod で自動検証
     .mutation(async ({ ctx, input }) => {
+      // 入力の形が正しくても、参加していないプロジェクトには作らせない
+      const project = await prisma.project.findUnique({
+        where: {
+          id: input.projectId,
+          members: { some: { userId: ctx.session.userId, role: { not: 'VIEWER' } } },
+        },
+        select: { id: true },
+      });
+
+      if (!project) {
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'このプロジェクトにタスクを追加する権限がありません',
+        });
+      }
+
+      // 担当者にできるのは、そのプロジェクトのメンバーだけ
+      if (input.assigneeId) {
+        const assignee = await prisma.projectMember.findUnique({
+          where: {
+            userId_projectId: { userId: input.assigneeId, projectId: input.projectId },
+          },
+        });
+        if (!assignee) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: '担当者にはこのプロジェクトのメンバーを指定してください',
+          });
+        }
+      }
+
       try {
         // ✅ 入力は既に検証済み
-        const task = await ctx.db.task.create({
+        const task = await prisma.task.create({
           data: {
             ...input,
-            createdById: ctx.session.user.id,
+            createdById: ctx.session.userId,
           },
         });
 
@@ -164,6 +195,8 @@ export const taskRouter = createTRPCRouter({
       // WHERE 条件を動的に構築
       const where = {
         AND: [
+          // 参加しているプロジェクトのタスクだけを返す
+          { project: { members: { some: { userId: ctx.session.userId } } } },
           // キーワード検索
           {
             OR: [
@@ -178,7 +211,7 @@ export const taskRouter = createTRPCRouter({
         ].filter(Boolean),
       };
 
-      const tasks = await ctx.db.task.findMany({
+      const tasks = await prisma.task.findMany({
         where,
         skip: (page - 1) * limit,
         take: limit,

@@ -302,6 +302,7 @@ import { prisma } from '@/lib/prisma';
 import { protectedProcedure, createTRPCRouter } from '../trpc';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
+import { findTaskWithPermission } from './_helpers/permission';
 
 const uploadSchema = z.object({
   taskId: z.string(),
@@ -317,29 +318,8 @@ export const attachmentRouter = createTRPCRouter({
   create: protectedProcedure
     .input(uploadSchema)
     .mutation(async ({ ctx, input }) => {
-      // 1. タスク存在確認 + 権限チェック
-      const task = await prisma.task.findUnique({
-        where: { id: input.taskId },
-        select: { createdById: true, assigneeId: true },
-      });
-
-      if (!task) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'タスクが見つかりません',
-        });
-      }
-
-      // タスク作成者 または 割り当て先のみアップロード可
-      if (
-        task.createdById !== ctx.user.id &&
-        task.assigneeId !== ctx.user.id
-      ) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: 'ファイルをアップロードする権限がありません',
-        });
-      }
+      // 1. タスク存在確認 + 権限チェック(VIEWER はアップロードできない)
+      await findTaskWithPermission(input.taskId, ctx.session.userId, 'canEdit');
 
       // 2. ファイル情報を保存
       const attachment = await prisma.attachment.create({
@@ -350,7 +330,7 @@ export const attachmentRouter = createTRPCRouter({
           fileName: input.fileName,
           fileSize: input.fileSize,
           mimeType: input.mimeType,
-          uploadedBy: ctx.user.id,
+          uploadedBy: ctx.session.userId,
         },
         include: {
           user: { select: { id: true, name: true, avatar: true } },
@@ -371,6 +351,7 @@ export const attachmentRouter = createTRPCRouter({
           id: true,
           publicId: true,
           uploadedBy: true,
+          taskId: true,
           task: { select: { createdById: true } },
         },
       });
@@ -382,10 +363,13 @@ export const attachmentRouter = createTRPCRouter({
         });
       }
 
-      // アップロード者 または タスク作成者のみ削除可
+      // 今も編集権限があることを確かめる
+      await findTaskWithPermission(attachment.taskId, ctx.session.userId, 'canEdit');
+
+      // そのうえで、アップロード者 または タスク作成者のみ削除可
       if (
-        attachment.uploadedBy !== ctx.user.id &&
-        attachment.task.createdById !== ctx.user.id
+        attachment.uploadedBy !== ctx.session.userId &&
+        attachment.task.createdById !== ctx.session.userId
       ) {
         throw new TRPCError({
           code: 'FORBIDDEN',
@@ -631,6 +615,6 @@ export function TaskDetailWithAttachments({ taskId }: { taskId: string }) {
 - **Upload Widget**: ブラウザからの直接アップロード
 - **Attachment**: タスク ↔️ ファイル の関連付け
 - **Next.js Image**: 自動最適化・遅延ロード
-- **削除権限**: アップロード者 OR タスク作成者
+- **削除権限**: 編集権限を持つアップロード者 OR タスク作成者
 
 次回(Day 16)はリアルタイム通知・WebSocket です。

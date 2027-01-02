@@ -164,7 +164,7 @@ model Task {
   id        String   @id @default(cuid())
   title     String
   status    String   // ← WHERE status = 'TODO' で頻繁に使用
-  projectId String?
+  projectId String
   createdById String   // ← WHERE createdById = xxx で使用
 
   // インデックス設定

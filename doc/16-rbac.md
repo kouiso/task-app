@@ -234,7 +234,7 @@ isAuthenticated
 
 **なぜ必要?**: ミドルウェアはリクエスト単位。プロジェクトメンバーシップはリソース単位で確認が必要なため、プロシージャ内で都度チェックします。
 
-**permission ヘルパーの仕組み**:
+**permission ヘルパーの仕組み**: Day 7 から使っている配布済みの関数の中身を、要点に絞って読みます。
 
 ```typescript
 // filepath: src/server/api/routers/_helpers/permission.ts

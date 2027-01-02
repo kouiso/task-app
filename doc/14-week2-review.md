@@ -127,13 +127,13 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 /**
  * パターン2: 所有権チェック(自分のリソースのみ)
  */
-if (task.createdById !== ctx.user.id) {
+if (comment.userId !== ctx.session.userId) {
   throw new TRPCError({
     code: 'FORBIDDEN',
     message: '権限がありません',
   });
 }
-// 使用例: task.update, task.delete, comment.delete など
+// 使用例: comment.delete(プロジェクトの編集権限の確認と組み合わせる)
 
 /**
  * パターン3: メンバーシップチェック(プロジェクトメンバーのみ)
@@ -142,7 +142,7 @@ const isMember = project.members.some((m) => m.userId === ctx.user.id);
 if (!isMember) {
   throw new TRPCError({ code: 'FORBIDDEN' });
 }
-// 使用例: project.getById, project.addMember など
+// 使用例: project.getById, project.getStats など
 
 /**
  * パターン4: ロールチェック(ADMINのみ)
@@ -404,7 +404,7 @@ Day 21: 最終確認・まとめ
 
 2. **権限・セキュリティ**
    - [ ] protectedProcedure での認証確認
-   - [ ] 所有権チェック(作成者)
+   - [ ] 所有権チェック(投稿者本人)
    - [ ] メンバーシップチェック
    - [ ] ロールチェック(ADMIN)
 
