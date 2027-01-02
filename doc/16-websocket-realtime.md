@@ -241,9 +241,16 @@ import { useEffect, useState } from 'react';
 import { getSocket } from '@/lib/socket';
 import { api } from '@/trpc/react';
 
+// サーバーが comment:created で送るコメントの形
+interface RealtimeComment {
+  id: string;
+  content: string;
+  author: { id: string; name: string | null; avatar: string | null };
+}
+
 export default function TaskDetailPage() {
   const taskId = useParams().id as string;
-  const [comments, setComments] = useState<any[]>([]);
+  const [comments, setComments] = useState<RealtimeComment[]>([]);
   const [newComment, setNewComment] = useState('');
 
   const { data: task } = api.task.getById.useQuery({ id: taskId });

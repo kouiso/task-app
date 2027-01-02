@@ -58,7 +58,7 @@
       },
       "suspicious": {
         "noExplicitAny": "error",
-        "noTsIgnore": "error",
+        "noTsIgnore": { "level": "error", "fix": "none" },
         "noArrayIndexKey": "warn",
         "noDebugger": "error",
         "noConsole": {

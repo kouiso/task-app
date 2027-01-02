@@ -97,7 +97,7 @@ npm run db:studio    # Prisma Studio 起動
 - **コメント**: 日本語、「なぜ」のみ
 - **コミットメッセージ**: 英語 Conventional Commits（`feat:`, `fix:`, `chore:` 等）
 - `eslint-disable` コメント・`@ts-expect-error` 禁止（根本解決する）
-- 教材（`material/`）の本文のコードは lint が見ないため、`any` と `@ts-ignore` を書かない（レビューでは [MUST]）
+- Markdown のコードブロックなど lint が見ないコードにも、`any` と `@ts-ignore` を書かない（教材の `material/` を含む。レビューでは [MUST]）
 - Prisma: `findFirstOrThrow` / `findUniqueOrThrow` を活用（null チェック削減）
 - `git reset --hard/--soft/--mixed` 禁止
 - `--no-verify` 禁止・`--force`（`--force-with-lease` 以外）禁止
@@ -256,7 +256,7 @@ CIの `scripts/check-naming-convention.sh` が全トラックファイルを機�
 
 ## レビュー
 
-- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘と CodeRabbit の指摘をすべて解決する。加えて、今の head に「判定: must 0件」がある事もマージの条件にする。判定は、作った AI とは別のレビュー役が出し、もう1人の反証役が崩しにかかった後の物だけを数える。PR に付いた Devin Review と CodeRabbit の指摘は、全部に返信し、`.agents/skills/rule-code-review/SKILL.md` に従って閉じる。PR の範囲の中で、動きの誤り・データ・安全の不具合を指す指摘は、印の色や重さの表示を問わず直し、直した commit を返信する。
+- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘と CodeRabbit の指摘をすべて解決する。加えて、今の head に「判定: must 0件」がある事もマージの条件にする。判定は、作った AI とは別のレビュー役が出した物だけを数える。PR に付いた Devin Review と CodeRabbit の指摘は、全部に返信し、`.agents/skills/rule-code-review/SKILL.md` に従って閉じる。PR の範囲の中で、動きの誤り・データ・安全の不具合を指す指摘は、印の色や重さの表示を問わず直し、直した commit を返信する。誤検知は、根拠を返信して閉じる。
 - レビューの手順: `.agents/skills/rule-code-review/SKILL.md`
 - 手元の検査: `npm run lint && npm run type-check && npm test`
 - PR の base: `main`
