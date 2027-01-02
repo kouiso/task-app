@@ -42,91 +42,156 @@
 1. **ユーザーがログイン**
    ```
    ブラウザ → サーバー: メール + パスワード
-   サーバー: パスワードを検証 → セッション作成
-   サーバー → ブラウザ: Set-Cookie: sessionToken=xxx
+   サーバー: パスワードを検証 → 署名つきのトークン(JWT)を作る
+   サーバー → ブラウザ: Set-Cookie: session=JWT
    ```
 
 2. **その後のリクエスト**
    ```
-   ブラウザ: Cookie: sessionToken=xxx を自動送信
-   サーバー: セッションテーブルで照合
+   ブラウザ: Cookie: session=JWT を自動送信
+   サーバー: 署名を確かめ、DB の sessionVersion と照合する
    ```
 
 **セッションの実装**:
 
-```typescript
-// filepath: src/lib/session.ts
-import { cookies } from 'next/headers';
-import { prisma } from '@/lib/prisma';
-import { Session } from 'next-auth';
+`src/lib/session.ts` は配布済みです。書き換えずに、中身を読んで流れをつかみます。ログアウトすると DB の sessionVersion が1つ増えて、それより前に発行した JWT は使えなくなります。
 
-export type SessionUser = {
+```typescript
+// filepath: src/lib/session.ts (配布済み)
+import { type JWTPayload, jwtVerify, SignJWT } from 'jose';
+import { cookies } from 'next/headers';
+import type { UserRole } from './constant/roles';
+import { env } from './env';
+
+function getKey(): Uint8Array {
+  const SECRET_KEY = env.JWT_SECRET;
+  const encoded = new TextEncoder().encode(SECRET_KEY);
+  // jsdomテスト環境ではTextEncoder.encodeがUint8Arrayに見えるが実際には異なるオブジェクトを返すため、明示的に変換
+  return new Uint8Array(encoded);
+}
+
+export interface SessionPayload {
+  userId: string;
+  email: string;
+  role: UserRole;
+  // JWTはステートレスで個別失効できないため、発行時点のUser.sessionVersionを埋め込み、
+  // パスワード変更・ログアウト・無効化で繰り上がったDB側の値と照合して旧トークンを拒否する
+  sv: number;
+  exp: number;
+}
+
+export interface SessionUser {
   id: string;
   email: string;
-  role: 'USER' | 'ADMIN';
-};
-
-// セッションを作成
-export async function createSession(user: SessionUser) {
-  const sessionToken = generateSecureToken(); // ランダムトークン生成
-  const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30日後
-
-  await prisma.session.create({
-    data: {
-      sessionToken,
-      userId: user.id,
-      expires,
-    },
-  });
-
-  const cookieStore = await cookies();
-  cookieStore.set('sessionToken', sessionToken, {
-    httpOnly: true,        // JavaScriptからアクセス不可
-    secure: process.env.NODE_ENV === 'production', // HTTPSのみ
-    sameSite: 'lax',       // CSRF対策
-    maxAge: 30 * 24 * 60 * 60, // 30日
-  });
+  role: UserRole;
+  sessionVersion: number;
 }
 
-// セッションを削除
-export async function deleteSession() {
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get('sessionToken')?.value;
+const COOKIE_NAME = 'session';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7日間
 
-  if (sessionToken) {
-    await prisma.session.delete({
-      where: { sessionToken },
+/**
+ * SessionPayloadの型ガード
+ */
+function isSessionPayload(payload: JWTPayload): payload is JWTPayload & SessionPayload {
+  return (
+    typeof payload['userId'] === 'string' &&
+    typeof payload['email'] === 'string' &&
+    typeof payload['role'] === 'string' &&
+    // svを持たない旧形式トークンはここで弾かれ、期限切れと同じく未ログイン扱いになる
+    typeof payload['sv'] === 'number' &&
+    typeof payload['exp'] === 'number'
+  );
+}
+
+export async function signSessionToken(payload: SessionPayload): Promise<string> {
+  // SignJWTのコンストラクタがRecord<string, unknown>を要求するため明示的に変換
+  const jwtPayload: Record<string, unknown> = {
+    userId: payload.userId,
+    email: payload.email,
+    role: payload.role,
+    sv: payload.sv,
+    exp: payload.exp,
+  };
+
+  return await new SignJWT(jwtPayload)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('7d')
+    .sign(getKey());
+}
+
+export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, getKey(), {
+      algorithms: ['HS256'],
     });
-  }
 
-  cookieStore.delete('sessionToken');
+    if (!isSessionPayload(payload)) {
+      console.error('Invalid session payload structure');
+      return null;
+    }
+
+    return payload;
+  } catch {
+    console.error('Failed to verify session token');
+    return null;
+  }
 }
 
-// セッションを取得
-export async function getSession() {
+export async function createSession(user: SessionUser): Promise<string> {
+  const expiresAt = Math.floor(Date.now() / 1000) + COOKIE_MAX_AGE;
+  const payload: SessionPayload = {
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    sv: user.sessionVersion,
+    exp: expiresAt,
+  };
+
+  const token = await signSessionToken(payload);
+
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get('sessionToken')?.value;
-
-  if (!sessionToken) return null;
-
-  const session = await prisma.session.findUnique({
-    where: { sessionToken },
-    // password(ハッシュ)を持ち回らないように、使う項目だけを取る
-    include: {
-      user: { select: { id: true, email: true, name: true, role: true, isActive: true } },
-    },
+  cookieStore.set(COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env['NODE_ENV'] === 'production' && process.env['PLAYWRIGHT_TEST'] !== '1',
+    sameSite: 'strict',
+    maxAge: COOKIE_MAX_AGE,
+    path: '/',
   });
 
-  if (!session || session.expires < new Date()) {
-    await deleteSession();
+  return token;
+}
+
+export async function getSession(): Promise<SessionPayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+
+  if (!token) {
     return null;
   }
 
-  return { userId: session.userId, user: session.user };
+  return await verifySessionToken(token);
 }
 
-function generateSecureToken(): string {
-  return require('crypto').randomBytes(32).toString('hex');
+export async function deleteSession(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(COOKIE_NAME);
+}
+
+export async function verifySession(): Promise<SessionUser | null> {
+  const session = await getSession();
+
+  if (!session) {
+    return null;
+  }
+
+  return {
+    id: session.userId,
+    email: session.email,
+    role: session.role,
+    sessionVersion: session.sv,
+  };
 }
 ```
 
@@ -211,6 +276,7 @@ async function loginUser(email: string, password: string) {
 
 ```typescript
 // filepath: src/server/api/routers/auth.ts
+// 配布済みの auth.ts の抜粋です(説明に使う部分だけなので、ファイルは書き換えません)
 import { prisma } from '@/lib/prisma';
 import { createSession } from '@/lib/session';
 import bcrypt from 'bcryptjs';
@@ -252,6 +318,7 @@ export const authRouter = createTRPCRouter({
         id: user.id,
         email: user.email,
         role: user.role,
+        sessionVersion: user.sessionVersion,
       });
 
       return {
@@ -282,6 +349,7 @@ export const authRouter = createTRPCRouter({
 **コードの仕組み解説**:
 
 ```typescript
+// 配布済みの auth.ts の抜粋です(説明に使う部分だけなので、ファイルは書き換えません)
 const registerSchema = z
   .object({
     name: z.string().min(1, '名前を入力してください'),
@@ -332,6 +400,7 @@ export const authRouter = createTRPCRouter({
         id: user.id,
         email: user.email,
         role: user.role,
+        sessionVersion: user.sessionVersion,
       });
 
       return {
@@ -365,6 +434,7 @@ export const authRouter = createTRPCRouter({
 
 ```typescript
 // filepath: src/server/api/routers/auth.ts
+// 配布済みの auth.ts の抜粋です(説明に使う部分だけなので、ファイルは書き換えません)
 export const authRouter = createTRPCRouter({
   getSession: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.session) {
@@ -380,6 +450,7 @@ export const authRouter = createTRPCRouter({
         avatar: true,
         role: true,
         isActive: true,
+        sessionVersion: true,
       },
     });
 
@@ -387,10 +458,23 @@ export const authRouter = createTRPCRouter({
       return null;
     }
 
-    return { user };
+    // ログアウトなどの前に発行した JWT は、未ログインとして扱う
+    const { sessionVersion, ...userDetail } = user;
+    if (sessionVersion !== ctx.session.sv) {
+      return null;
+    }
+
+    return { user: userDetail };
   }),
 
   logout: publicProcedure.mutation(async ({ ctx }) => {
+    // Cookie を消すだけでは持ち出されたトークンが使えるので、sessionVersion を増やす
+    if (ctx.session?.userId) {
+      await prisma.user.updateMany({
+        where: { id: ctx.session.userId },
+        data: { sessionVersion: { increment: 1 } },
+      });
+    }
     await deleteSession();
     return { success: true };
   }),

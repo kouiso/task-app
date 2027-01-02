@@ -323,9 +323,20 @@ updateStatus: protectedProcedure
       });
     }
 
+    // 未完了に戻す時は、プロジェクトから外れた担当者を外す
+    let assigneeId: null | undefined;
+    if (input.status !== 'DONE' && task.assigneeId) {
+      const stillMember = await prisma.projectMember.findUnique({
+        where: {
+          userId_projectId: { userId: task.assigneeId, projectId: task.projectId },
+        },
+      });
+      if (!stillMember) assigneeId = null;
+    }
+
     const updated = await prisma.task.update({
       where: { id: input.id },
-      data: { status: input.status },
+      data: { status: input.status, assigneeId },
     });
 
     return updated;
@@ -412,7 +423,9 @@ export default function CreateTaskPage() {
   });
 
   const projects = api.project.list.useQuery();
-  const users = api.user.list.useQuery();
+  // 担当者にできるのは、選んだプロジェクトのメンバーだけ
+  const members =
+    projects.data?.find((p) => p.id === formData.projectId)?.members ?? [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -478,7 +491,12 @@ export default function CreateTaskPage() {
           <Select
             value={formData.projectId}
             onChange={(e) =>
-              setFormData({ ...formData, projectId: e.target.value })
+              // 前のプロジェクトのメンバーが担当に残らないように、担当も空にする
+              setFormData({
+                ...formData,
+                projectId: e.target.value,
+                assigneeId: '',
+              })
             }
             disabled={loading || projects.isLoading}
           >
@@ -527,12 +545,12 @@ export default function CreateTaskPage() {
             onChange={(e) =>
               setFormData({ ...formData, assigneeId: e.target.value })
             }
-            disabled={loading || users.isLoading}
+            disabled={loading || !formData.projectId}
           >
             <MenuItem value=''>割り当てない</MenuItem>
-            {users.data?.map((u) => (
-              <MenuItem key={u.id} value={u.id}>
-                {u.name}
+            {members.map((m) => (
+              <MenuItem key={m.user.id} value={m.user.id}>
+                {m.user.name}
               </MenuItem>
             ))}
           </Select>

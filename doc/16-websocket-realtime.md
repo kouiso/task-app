@@ -64,6 +64,35 @@ const deleteCommentSchema = z.object({ commentId: z.string().min(1) });
 
 let io: Server | null = null;
 
+// 接続の時に確かめた内容。後のイベントでも照合に使う
+type SocketSession = { userId: string; sv: number; exp: number };
+
+// ログアウト・パスワード変更・無効化・期限切れの後は false
+async function isSessionAlive({ userId, sv, exp }: SocketSession) {
+  if (exp * 1000 <= Date.now()) return false;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isActive: true, sessionVersion: true },
+  });
+  return user?.isActive === true && user.sessionVersion === sv;
+}
+
+// 受け取る側も毎回確かめ、切れた接続には送らずに切る
+async function emitToValid(rooms: string | string[], event: string, payload: unknown) {
+  if (!io) return;
+  const sockets = await io.in(rooms).fetchSockets();
+  await Promise.all(
+    sockets.map(async (target) => {
+      try {
+        if (await isSessionAlive(target.data)) target.emit(event, payload);
+        else target.disconnect(true);
+      } catch (error) {
+        console.error('[Socket] Auth error:', error);
+      }
+    })
+  );
+}
+
 export function initializeSocket(httpServer: HTTPServer) {
   io = new Server(httpServer, {
     cors: {
@@ -95,6 +124,8 @@ export function initializeSocket(httpServer: HTTPServer) {
       }
 
       socket.data.userId = session.userId;
+      socket.data.sv = session.sv;
+      socket.data.exp = session.exp;
       next();
     } catch (error) {
       console.error('[Socket] Auth error:', error);
@@ -106,6 +137,17 @@ export function initializeSocket(httpServer: HTTPServer) {
     const userId: string = socket.data.userId;
 
     console.log(`[Socket] User ${userId} connected`);
+
+    // 接続した後も、イベントを受けるたびに確かめる
+    socket.use(async (_event, next) => {
+      try {
+        if (await isSessionAlive(socket.data)) return next();
+        socket.disconnect(true);
+      } catch (error) {
+        console.error('[Socket] Auth error:', error);
+        socket.emit('error', { message: '接続の確認に失敗しました' });
+      }
+    });
 
     // ユーザーを "online" ルームに追加
     socket.join(`user:${userId}:online`);
@@ -143,10 +185,11 @@ export function initializeSocket(httpServer: HTTPServer) {
         });
 
         // 今のプロジェクトのメンバーに通知
-        io?.to(members.map((m) => `user:${m.userId}:online`)).emit('comment:created', {
-          comment,
-          taskId,
-        });
+        await emitToValid(
+          members.map((m) => `user:${m.userId}:online`),
+          'comment:created',
+          { comment, taskId }
+        );
 
         // クライアントへ確認
         socket.emit('comment:created:success', { comment });
@@ -164,13 +207,13 @@ export function initializeSocket(httpServer: HTTPServer) {
 
       if (user) {
         // 他のすべてのクライアントに通知
-        io?.emit('user:online', user);
+        await emitToValid('global', 'user:online', user);
       }
     });
 
     // 接続解除時
     socket.on('disconnect', () => {
-      io?.emit('user:offline', userId);
+      void emitToValid('global', 'user:offline', userId);
       console.log(`[Socket] User ${userId} disconnected`);
     });
   });
@@ -181,6 +224,30 @@ export function initializeSocket(httpServer: HTTPServer) {
 export function getIO() {
   return io;
 }
+```
+
+Next.js の `npm run dev` だけでは Socket.io が動きません。Next.js と Socket.io を同じ 3000 番で動かすサーバーを作ります。
+
+```typescript
+// filepath: server.ts (プロジェクトの直下)
+import { createServer } from 'node:http';
+import next from 'next';
+
+const app = next({ dev: process.env.NODE_ENV !== 'production' });
+const handle = app.getRequestHandler();
+
+app.prepare().then(async () => {
+  // socket.ts は next/headers を使うファイルを読み込むので、Next.js の準備の後に読み込む
+  const { initializeSocket } = await import('./src/server/socket');
+  const server = createServer((req, res) => void handle(req, res));
+  initializeSocket(server);
+  server.listen(3000, () => console.log('> http://localhost:3000'));
+});
+```
+
+```bash
+# この章からは npm run dev の代わりに、こちらで起動する
+npx tsx server.ts
 ```
 
 ---
@@ -239,14 +306,14 @@ export function getSocket() {
 ```
 
 ```typescript
-// filepath: src/components/providers.tsx
+// filepath: src/components/socket-provider.tsx
 'use client';
 
 import { useEffect } from 'react';
 import { api } from '@/trpc/react';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function SocketProvider({ children }: { children: React.ReactNode }) {
   const { data: session } = api.auth.getSession.useQuery();
 
   useEffect(() => {
@@ -260,6 +327,26 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [session?.user?.id]);
 
   return <>{children}</>;
+}
+```
+
+配布済みの `src/app/providers.tsx` で、`TRPCReactProvider` の内側に置きます。
+
+```typescript
+// filepath: src/app/providers.tsx
+'use client';
+
+import { Toaster } from 'react-hot-toast';
+import { SocketProvider } from '@/components/socket-provider';
+import { TRPCReactProvider } from '@/trpc/react';
+
+export function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <TRPCReactProvider>
+      <SocketProvider>{children}</SocketProvider>
+      <Toaster />
+    </TRPCReactProvider>
+  );
 }
 ```
 
@@ -407,9 +494,11 @@ io.on('connection', (socket: ServerSocket) => {
         await prisma.comment.delete({ where: { id: commentId } });
 
         // 今のプロジェクトのメンバーにだけ通知する(送られた taskId は使わない)
-        io?.to(members.map((m) => `user:${m.userId}:online`)).emit('comment:deleted', {
-          commentId,
-        });
+        await emitToValid(
+          members.map((m) => `user:${m.userId}:online`),
+          'comment:deleted',
+          { commentId }
+        );
 
         socket.emit('comment:deleted:success');
       }

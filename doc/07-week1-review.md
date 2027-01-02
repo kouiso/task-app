@@ -448,12 +448,12 @@ npx prisma studio
 
 # 5. セッション確認
 # DevTools → Application → Cookies → localhost:3000
-# sessionToken があり、httpOnly = true か確認
+# session があり、httpOnly = true か確認
 
 # 6. ログアウト
 # メニューの「ログアウト」をクリック
 # 自動的にログイン画面にリダイレクト
-# sessionToken が削除される
+# session が削除される
 ```
 
 ---

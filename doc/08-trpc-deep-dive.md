@@ -321,95 +321,113 @@ export function TaskCreateForm() {
 
 ```typescript
 // filepath: src/server/api/trpc.ts
-import { getSession } from '@/lib/session';
+import { initTRPC, TRPCError } from '@trpc/server';
+import superjson from 'superjson';
+import { ZodError } from 'zod';
+import { USER_ROLE } from '@/lib/constant/roles';
 import { prisma } from '@/lib/prisma';
-import { InitTRPCContext, TRPCError } from '@trpc/server';
+import { getSession } from '@/lib/session';
 
-// コンテキストの型定義
-export interface Context {
-  session?: {
-    userId: string;
-  };
-  user?: {
-    id: string;
-    email: string;
-    name: string;
-    role: 'USER' | 'ADMIN';
-  };
-}
-
-/**
- * tRPCを初期化する前に、コンテキスト(リクエスト情報)を構築
- */
-export const createTRPCContext = async () => {
+export const createTRPCContext = async (opts: { headers: Headers }) => {
   const session = await getSession();
-
-  let user = null;
-  if (session) {
-    user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-      },
-    });
-  }
 
   return {
     session,
-    user,
+    ...opts,
   };
 };
 
-const t = initTRPC.context<typeof createTRPCContext>().create();
+export type Context = Awaited<ReturnType<typeof createTRPCContext>>;
 
-export const createTRPCRouter = t.router;
-
-// ✅ public: 認証不要
-export const publicProcedure = t.procedure;
-
-// 🔒 protected: セッション必須
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
-  if (!ctx.session) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' });
-  }
-
-  return next({
-    ctx: {
-      session: ctx.session,
-      user: ctx.user!, // 型安全性を確保
-    },
-  });
+const t = initTRPC.context<Context>().create({
+  transformer: superjson,
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        zodError: error.cause instanceof ZodError ? error.cause.flatten() : null,
+      },
+    };
+  },
 });
 
-// 👑 admin: ADMIN ロール必須
-export const adminProcedure = t.procedure.use(({ ctx, next }) => {
-  if (!ctx.session) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' });
+const isAuthenticated = t.middleware(async ({ ctx, next }) => {
+  if (!ctx.session?.userId) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'ログインが必要です',
+    });
   }
 
-  if (ctx.user?.role !== 'ADMIN') {
+  const currentUser = await prisma.user.findUnique({
+    where: { id: ctx.session.userId },
+    select: {
+      id: true,
+      role: true,
+      isActive: true,
+      sessionVersion: true,
+    },
+  });
+
+  if (!currentUser) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'ユーザーが見つかりません',
+    });
+  }
+
+  if (!currentUser.isActive) {
     throw new TRPCError({
       code: 'FORBIDDEN',
-      message: '管理者のみアクセス可能です',
+      message: 'このアカウントは無効化されています',
+    });
+  }
+
+  // JWTはステートレスで個別失効できないため、発行時のsvとDBのsessionVersionを照合する。
+  // パスワード変更・ログアウト・無効化で繰り上がった後の旧トークンはここで拒否される
+  if (currentUser.sessionVersion !== ctx.session.sv) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'セッションが無効になりました。再度ログインしてください',
     });
   }
 
   return next({
     ctx: {
-      session: ctx.session,
-      user: ctx.user,
+      session: {
+        ...ctx.session,
+        role: currentUser.role,
+      },
+      // この先のプロシージャで ctx.user.id や ctx.user.role を使えるようにする
+      user: currentUser,
     },
   });
 });
+
+// 単独使用するとctx.sessionがnullのまま通過してしまうため、isAuthenticated経由で使用する
+const isAdmin = t.middleware(async ({ ctx, next }) => {
+  if (ctx.session?.role !== USER_ROLE.ADMIN) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: '管理者権限が必要です',
+    });
+  }
+
+  return next({ ctx });
+});
+
+export const createTRPCRouter = t.router;
+export const publicProcedure = t.procedure;
+export const protectedProcedure = t.procedure.use(isAuthenticated);
+export const adminProcedure = t.procedure.use(isAuthenticated).use(isAdmin);
+export const createCallerFactory = t.createCallerFactory;
 ```
 
 **コンテキストの特徴**:
-- `createTRPCContext()`: 毎リクエストで実行
-- セッション確認 → ユーザー取得
-- プロシージャで `ctx.user` として利用可能
+- `createTRPCContext()`: 毎リクエストで実行し、Cookie からセッションを読む
+- `protectedProcedure`: DB のユーザーを確かめる(無効化された人と古いセッションは断る)
+- 確かめたユーザーは `ctx.user` として利用可能
 
 ---
 
@@ -436,7 +454,7 @@ export function createLoggerMiddleware() {
     const start = Date.now();
 
     console.log(`[${opts.type.toUpperCase()}] ${opts.path}`);
-    console.log(`User: ${opts.ctx.user?.id || 'anonymous'}`);
+    console.log(`User: ${opts.ctx.session?.userId || 'anonymous'}`);
     console.log(`Input:`, opts.input);
 
     try {

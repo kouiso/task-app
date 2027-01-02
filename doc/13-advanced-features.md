@@ -193,27 +193,39 @@ export const taskRouter = createTRPCRouter({
         }
       }
 
-      // 2. 複数タスクを更新
-      const result = await prisma.task.updateMany({
-        where: { id: { in: taskIds } },
-        data: input.updates,
-      });
-
-      // 別のプロジェクトへ移すか未完了へ戻す時は、メンバーでない担当者を外す
+      // 2. 更新と担当者の解除は、片方だけが残らないように1つのトランザクションにする
       const { projectId, status } = input.updates;
-      if (projectId || (status && status !== 'DONE')) {
-        const assigned = await prisma.task.findMany({
-          where: { id: { in: taskIds }, assigneeId: { not: null } },
+      const reopening = status !== undefined && status !== 'DONE';
+      // 担当者を見直すのは、別のプロジェクトへ移るタスクと未完了に戻るタスクだけ
+      const checkIds = tasksToUpdate
+        .filter(
+          (t) =>
+            (projectId !== undefined && t.projectId !== projectId) ||
+            (reopening && (t.status === 'DONE' || t.status === 'CANCELLED'))
+        )
+        .map((t) => t.id);
+
+      const result = await prisma.$transaction(async (tx) => {
+        const updated = await tx.task.updateMany({
+          where: { id: { in: taskIds } },
+          data: input.updates,
+        });
+
+        // メンバーでない担当者を外す
+        const assigned = await tx.task.findMany({
+          where: { id: { in: checkIds }, assigneeId: { not: null } },
           select: { id: true, assigneeId: true, project: { select: { members: true } } },
         });
         const orphanIds = assigned
           .filter((t) => !t.project.members.some((m) => m.userId === t.assigneeId))
           .map((t) => t.id);
-        await prisma.task.updateMany({
+        await tx.task.updateMany({
           where: { id: { in: orphanIds } },
           data: { assigneeId: null },
         });
-      }
+
+        return updated;
+      });
 
       // 3. アクティビティログに記録
       await prisma.activityLog.createMany({

@@ -345,12 +345,11 @@ export const projectRouter = createTRPCRouter({
       // 2. 権限チェック
       // ケース1: オーナー → 誰でも削除可
       // ケース2: メンバー → 自分自身のみ削除(退出)可
-      const isOwner = project.members.some(
-        (m) => m.userId === ctx.session.userId && m.role === 'OWNER'
-      );
+      const me = project.members.find((m) => m.userId === ctx.session.userId);
       const isOwnRemoval = input.userId === ctx.session.userId;
 
-      if (!isOwner && !isOwnRemoval) {
+      // 参加していない人は、自分を外す形でも通さない(返り値にプロジェクトの情報が入るため)
+      if (!me || (me.role !== 'OWNER' && !isOwnRemoval)) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'メンバーを削除する権限がありません',

@@ -149,63 +149,107 @@ export function hasPermission(
 
 ```typescript
 // filepath: src/server/api/trpc.ts
-
 import { initTRPC, TRPCError } from '@trpc/server';
+import superjson from 'superjson';
+import { ZodError } from 'zod';
 import { USER_ROLE } from '@/lib/constant/roles';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/session';
 
 export const createTRPCContext = async (opts: { headers: Headers }) => {
   const session = await getSession();
-  return { session, ...opts };
+
+  return {
+    session,
+    ...opts,
+  };
 };
 
-const t = initTRPC.context<Context>().create({ transformer: superjson });
+export type Context = Awaited<ReturnType<typeof createTRPCContext>>;
 
-// ---- ミドルウェア 1: 認証チェック ----
-// セッションがない → UNAUTHORIZED
-// ユーザーが存在しない → UNAUTHORIZED
-// アカウントが無効 → FORBIDDEN
+const t = initTRPC.context<Context>().create({
+  transformer: superjson,
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        zodError: error.cause instanceof ZodError ? error.cause.flatten() : null,
+      },
+    };
+  },
+});
+
 const isAuthenticated = t.middleware(async ({ ctx, next }) => {
   if (!ctx.session?.userId) {
-    throw new TRPCError({ code: 'UNAUTHORIZED', message: 'ログインが必要です' });
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'ログインが必要です',
+    });
   }
 
   const currentUser = await prisma.user.findUnique({
     where: { id: ctx.session.userId },
-    select: { id: true, role: true, isActive: true },
+    select: {
+      id: true,
+      role: true,
+      isActive: true,
+      sessionVersion: true,
+    },
   });
 
   if (!currentUser) {
-    throw new TRPCError({ code: 'UNAUTHORIZED', message: 'ユーザーが見つかりません' });
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'ユーザーが見つかりません',
+    });
   }
 
   if (!currentUser.isActive) {
-    throw new TRPCError({ code: 'FORBIDDEN', message: 'このアカウントは無効化されています' });
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'このアカウントは無効化されています',
+    });
   }
 
-  // ctx に role を追加して次のミドルウェアで使えるようにする
+  // JWTはステートレスで個別失効できないため、発行時のsvとDBのsessionVersionを照合する。
+  // パスワード変更・ログアウト・無効化で繰り上がった後の旧トークンはここで拒否される
+  if (currentUser.sessionVersion !== ctx.session.sv) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'セッションが無効になりました。再度ログインしてください',
+    });
+  }
+
   return next({
-    ctx: { session: { ...ctx.session, role: currentUser.role } },
+    ctx: {
+      session: {
+        ...ctx.session,
+        role: currentUser.role,
+      },
+      // この先のプロシージャで ctx.user.id や ctx.user.role を使えるようにする
+      user: currentUser,
+    },
   });
 });
 
-// ---- ミドルウェア 2: 管理者チェック ----
-// isAuthenticated の後に連結することで ctx.session.role が確実に存在する
-// 単独で使うと ctx.session が null になり role チェックが機能しないため isAuthenticated 経由専用
-// role が USER_ROLE.ADMIN でない場合は FORBIDDEN を throw して管理者以外をブロックする
+// 単独使用するとctx.sessionがnullのまま通過してしまうため、isAuthenticated経由で使用する
 const isAdmin = t.middleware(async ({ ctx, next }) => {
   if (ctx.session?.role !== USER_ROLE.ADMIN) {
-    throw new TRPCError({ code: 'FORBIDDEN', message: '管理者権限が必要です' });
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: '管理者権限が必要です',
+    });
   }
+
   return next({ ctx });
 });
 
-// ---- プロシージャのエクスポート ----
-export const publicProcedure    = t.procedure;
+export const createTRPCRouter = t.router;
+export const publicProcedure = t.procedure;
 export const protectedProcedure = t.procedure.use(isAuthenticated);
-// adminProcedure = 認証 → 管理者チェック の順にミドルウェアを実行
-export const adminProcedure     = t.procedure.use(isAuthenticated).use(isAdmin);
+export const adminProcedure = t.procedure.use(isAuthenticated).use(isAdmin);
+export const createCallerFactory = t.createCallerFactory;
 ```
 
 **ミドルウェアチェーンの実行フロー**:
@@ -217,6 +261,7 @@ isAuthenticated
   ├─ セッションなし → UNAUTHORIZED (ここで終了)
   ├─ ユーザー不在  → UNAUTHORIZED (ここで終了)
   ├─ 無効アカウント → FORBIDDEN   (ここで終了)
+  ├─ 古いセッション → UNAUTHORIZED (ここで終了)
   └─ OK → ctx.session.role を付与して next()
               ↓
            isAdmin (adminProcedure のみ)
