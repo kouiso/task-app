@@ -46,10 +46,19 @@
 # - API Key: xxxxxx
 # - API Secret: xxxxxx
 
+# サーバー側で使う SDK を入れる
+npm install cloudinary
+
 # 2. .env に追加
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
+
+# 3. Settings → Upload で upload preset を作る
+# - Signing mode: Unsigned
+# - Folder と Public ID prefix: 空のまま(画面で決めた publicId が変わるため)
+# - Overwrite: オフ
+# - Allowed formats: jpg, png, gif, webp
 ```
 
 **フロント側: Cloudinary Widget**:
@@ -68,17 +77,34 @@ CLOUDINARY_API_SECRET=your_api_secret
  * 1. ユーザーが画像を選択
  * 2. ブラウザ → Cloudinary へ直接アップロード
  * 3. 返ってきた public_id をDBに保存
+ *
+ * public_id は task-app/<タスクのID>/<ランダムな値> にする。
+ * サーバーはこの形を見て、ほかのタスクのファイルの登録と削除を断る
  */
+
+// Upload Widget が返す値のうち、このファイルで使う項目だけを定義
+type CloudinaryUploadResult = {
+  event: string;
+  info: { public_id: string; secure_url: string };
+};
+
+type CloudinaryWidget = {
+  openUploadWidget: (
+    options: Record<string, unknown>,
+    callback: (error: unknown, result: CloudinaryUploadResult | undefined) => void
+  ) => void;
+};
 
 declare global {
   interface Window {
-    cloudinary: any;
+    cloudinary: CloudinaryWidget;
   }
 }
 
 export function openUploadWidget(
+  taskId: string,
   onSuccess: (publicId: string, url: string) => void,
-  onError?: (error: any) => void
+  onError?: (error: unknown) => void
 ) {
   if (!window.cloudinary) {
     console.error('Cloudinary SDK not loaded');
@@ -89,13 +115,14 @@ export function openUploadWidget(
     {
       cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
       uploadPreset: 'your_preset_name', // Cloudinary Dashboard で作成
-      folder: 'task-app/files',
+      publicId: `task-app/${taskId}/${crypto.randomUUID()}`,
+      resourceType: 'image', // 画像だけを受け付ける
       sources: ['local', 'url', 'camera'],
       maxFileSize: 5000000, // 5MB
       multiple: false,
       tags: ['task-attachment'],
     },
-    (error: any, result: any) => {
+    (error, result) => {
       if (error) {
         onError?.(error);
       } else if (result?.event === 'success') {
@@ -105,20 +132,6 @@ export function openUploadWidget(
       }
     }
   );
-}
-
-// 画像削除
-export async function deleteFile(publicId: string) {
-  const response = await fetch('/api/cloudinary/delete', {
-    method: 'POST',
-    body: JSON.stringify({ publicId }),
-  });
-
-  if (!response.ok) {
-    throw new Error('ファイル削除に失敗しました');
-  }
-
-  return response.json();
 }
 
 // 画像URL生成(変換付き)
@@ -142,22 +155,24 @@ export function getCloudinaryUrl(publicId: string, options = {}) {
 
 ```typescript
 // filepath: src/app/layout.tsx
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang='ja'>
+// 配布済みの layout.tsx に <head> だけを足す(import・フォント・Providers はそのまま)
+    <html
+      lang="ja"
+      className={`${inter.variable} ${jetBrainsMono.variable} ${notoSansJP.variable}`}
+    >
       <head>
         {/* Cloudinary Upload Widget */}
-        <script src='https://upload-widget.cloudinary.com/latest/global/loader.js' />
+        <script src="https://upload-widget.cloudinary.com/latest/global/loader.js" />
       </head>
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
-  );
-}
 ```
 
 ---
 
-#### Step 1.2: バック側・ファイル削除API(所要時間:13分)
+#### Step 1.2: バック側・ファイル削除の処理(所要時間:13分)
 
 **このステップで学ぶこと**: サーバー側でのCloudinary API呼び出し。
 
@@ -165,12 +180,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 **コードの仕組み解説**:
 
+削除は、サーバーの1つの処理(Step 2.2 の `attachment.delete`)で行います。権限を確かめ、Cloudinary のファイルを消してから、DB の行を消します。ここでは Cloudinary を消す関数を作ります。
+
 ```typescript
-// filepath: src/app/api/cloudinary/delete/route.ts
-import { v2 as cloudinary } from 'cloudinary';
-import { NextRequest, NextResponse } from 'next/server';
-import { getSession } from '@/lib/session';
+// filepath: src/server/cloudinary.ts
 import { TRPCError } from '@trpc/server';
+import { v2 as cloudinary } from 'cloudinary';
 
 cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
@@ -178,46 +193,17 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export async function POST(request: NextRequest) {
-  try {
-    // 認証確認
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const destroyImage = async (publicId: string) => {
+  const result = await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
 
-    // public_id を取得
-    const { publicId } = await request.json();
-    if (!publicId) {
-      return NextResponse.json(
-        { error: 'Missing publicId' },
-        { status: 400 }
-      );
-    }
-
-    // Cloudinary から削除
-    const result = await cloudinary.uploader.destroy(publicId);
-
-    // result.result: 'ok' | 'not_found'
-    if (result.result === 'not_found') {
-      console.warn(`File not found in Cloudinary: ${publicId}`);
-    }
-
-    return NextResponse.json({
-      success: true,
-      result: result.result,
+  // 'not found' はもう消えている場合。DB の行を消せなかった後のやり直しで返る
+  if (result.result !== 'ok' && result.result !== 'not found') {
+    throw new TRPCError({
+      code: 'INTERNAL_SERVER_ERROR',
+      message: 'ファイル削除に失敗しました',
     });
-  } catch (error) {
-    console.error('Cloudinary delete error:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete file' },
-      { status: 500 }
-    );
   }
-}
+};
 ```
 
 ---
@@ -284,49 +270,100 @@ npx prisma migrate dev --name add_attachments
 **コードの仕組み解説**:
 
 ```typescript
+// filepath: src/server/api/routers/_helpers/attachment.ts
+import { TRPCError } from '@trpc/server';
+import { prisma } from '@/lib/prisma';
+import { findTaskWithPermission } from './permission';
+
+// publicId がそのタスクの場所(task-app/<タスクのID>/<ランダムな値>)かを確かめる
+export const isTaskPublicId = (publicId: string, taskId: string) => {
+  const folder = `task-app/${taskId}/`;
+  return publicId.startsWith(folder) && /^[0-9a-f-]{36}$/.test(publicId.slice(folder.length));
+};
+
+export const findDeletableAttachment = async (id: string, userId: string) => {
+  const attachment = await prisma.attachment.findUnique({
+    where: { id },
+    select: {
+      publicId: true,
+      uploadedBy: true,
+      taskId: true,
+      task: { select: { createdById: true } },
+    },
+  });
+
+  if (!attachment) {
+    throw new TRPCError({
+      code: 'NOT_FOUND',
+      message: 'ファイルが見つかりません',
+    });
+  }
+
+  // 今も編集権限があることを確かめる
+  await findTaskWithPermission(attachment.taskId, userId, 'canEdit');
+
+  // そのうえで、アップロード者 または タスク作成者のみ削除可
+  if (attachment.uploadedBy !== userId && attachment.task.createdById !== userId) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: '削除する権限がありません',
+    });
+  }
+
+  // ほかのタスクの場所にあるファイルは消さない
+  if (!isTaskPublicId(attachment.publicId, attachment.taskId)) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'このタスクのファイルではありません',
+    });
+  }
+
+  return attachment;
+};
+```
+
+```typescript
 // filepath: src/server/api/routers/attachment.ts
 import { prisma } from '@/lib/prisma';
 import { protectedProcedure, createTRPCRouter } from '../trpc';
 import { z } from 'zod';
-import { TRPCError } from '@trpc/server';
+import { destroyImage } from '@/server/cloudinary';
+import { findDeletableAttachment, isTaskPublicId } from './_helpers/attachment';
+import { findTaskWithPermission } from './_helpers/permission';
 
-const uploadSchema = z.object({
-  taskId: z.string(),
-  publicId: z.string(),
-  url: z.string().url(),
-  fileName: z.string(),
-  fileSize: z.number(),
-  mimeType: z.string(),
-});
+const cloudinaryUrlPrefix = `https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/`;
+
+const uploadSchema = z
+  .object({
+    taskId: z.string(),
+    publicId: z.string().min(1),
+    url: z.string().url().startsWith(cloudinaryUrlPrefix),
+    fileName: z.string(),
+    fileSize: z.number(),
+    mimeType: z.string().startsWith('image/'),
+  })
+  // 値は画面から来るので、そのタスクの場所の画像かを確かめる
+  .refine((v) => isTaskPublicId(v.publicId, v.taskId), {
+    message: 'このタスクのファイルではありません',
+  })
+  .refine(
+    (v) => {
+      // URL は /<cloud name>/image/upload/v<数字>/<publicId>.<拡張子> の形
+      const head = `/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload/`;
+      const path = new URL(v.url).pathname;
+      const rest = path.slice(head.length).replace(/^v\d+\//, '').replace(/\.[a-z0-9]+$/i, '');
+      return path.startsWith(head) && rest === v.publicId;
+    },
+    { message: 'URL と publicId が一致しません' }
+  );
 
 export const attachmentRouter = createTRPCRouter({
   // ファイルアップロード情報を保存
   create: protectedProcedure
     .input(uploadSchema)
     .mutation(async ({ ctx, input }) => {
-      // 1. タスク存在確認 + 権限チェック
-      const task = await prisma.task.findUnique({
-        where: { id: input.taskId },
-        select: { creatorId: true, assigneeId: true },
-      });
-
-      if (!task) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'タスクが見つかりません',
-        });
-      }
-
-      // タスク作成者 または 割り当て先のみアップロード可
-      if (
-        task.creatorId !== ctx.user.id &&
-        task.assigneeId !== ctx.user.id
-      ) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: 'ファイルをアップロードする権限がありません',
-        });
-      }
+      // 1. タスク存在確認 + 権限チェック(VIEWER はアップロードできない)
+      await findTaskWithPermission(input.taskId, ctx.session.userId, 'canEdit');
 
       // 2. ファイル情報を保存
       const attachment = await prisma.attachment.create({
@@ -337,7 +374,7 @@ export const attachmentRouter = createTRPCRouter({
           fileName: input.fileName,
           fileSize: input.fileSize,
           mimeType: input.mimeType,
-          uploadedBy: ctx.user.id,
+          uploadedBy: ctx.session.userId,
         },
         include: {
           user: { select: { id: true, name: true, avatar: true } },
@@ -352,36 +389,10 @@ export const attachmentRouter = createTRPCRouter({
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       // 1. ファイル取得 + 権限チェック
-      const attachment = await prisma.attachment.findUnique({
-        where: { id: input.id },
-        select: {
-          id: true,
-          publicId: true,
-          uploadedBy: true,
-          task: { select: { creatorId: true } },
-        },
-      });
+      const attachment = await findDeletableAttachment(input.id, ctx.session.userId);
 
-      if (!attachment) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'ファイルが見つかりません',
-        });
-      }
-
-      // アップロード者 または タスク作成者のみ削除可
-      if (
-        attachment.uploadedBy !== ctx.user.id &&
-        attachment.task.creatorId !== ctx.user.id
-      ) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: '削除する権限がありません',
-        });
-      }
-
-      // 2. Cloudinary から削除(API経由)
-      // (別途実装: フロント側で削除 → Cloudinary → DB)
+      // 2. 先に Cloudinary を消す。失敗したら行が残るので、もう一度削除できる
+      await destroyImage(attachment.publicId);
 
       // 3. DB から削除
       await prisma.attachment.delete({
@@ -393,9 +404,30 @@ export const attachmentRouter = createTRPCRouter({
 });
 ```
 
+作ったルーターは `root.ts` に登録します。登録しないと、画面から `api.attachment` を呼べません。
+
+```typescript
+// filepath: src/server/api/root.ts (2行を足す)
+import { attachmentRouter } from './routers/attachment';
+
+// createTRPCRouter({ ... }) の中に足す
+  attachment: attachmentRouter,
+```
+
 ---
 
 ### Part 3: 画像プレビュー・表示(15分)
+
+画面で添付を表示できるように、`task.getById` が添付も返すようにします。
+
+```typescript
+// filepath: src/server/api/routers/task.ts (抜粋)
+// getById の include の中に足す
+          attachments: {
+            include: { user: { select: { id: true, name: true, avatar: true } } },
+            orderBy: { createdAt: 'desc' },
+          },
+```
 
 #### Step 3.1: ファイル表示UI(所要時間:15分)
 
@@ -406,7 +438,7 @@ export const attachmentRouter = createTRPCRouter({
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/attachment-list.tsx
+// filepath: src/component/attachment-list.tsx
 'use client';
 
 import { useState } from 'react';
@@ -430,7 +462,7 @@ interface Attachment {
   fileSize: number;
   mimeType: string;
   uploadedBy: string;
-  user: { id: string; name: string; avatar: string | null };
+  user: { id: string; name: string | null; avatar: string | null };
 }
 
 export function AttachmentList({
@@ -445,6 +477,8 @@ export function AttachmentList({
     onSuccess: async () => {
       await utils.task.getById.invalidate({ id: taskId });
     },
+    // 失敗した時は行が残るので、もう一度削除できる
+    onError: () => alert('ファイル削除に失敗しました'),
   });
 
   return (
@@ -531,9 +565,7 @@ export function AttachmentList({
                   size='small'
                   className='delete-btn'
                   sx={{ opacity: 0, transition: 'opacity 0.2s' }}
-                  onClick={() =>
-                    deleteAttachment.mutate({ id: attachment.id })
-                  }
+                  onClick={() => deleteAttachment.mutate({ id: attachment.id })}
                   disabled={deleteAttachment.isPending}
                 >
                   <Delete />
@@ -599,7 +631,7 @@ export function TaskDetailWithAttachments({ taskId }: { taskId: string }) {
 1. **Cloudinary 設定**
    - [ ] 環境変数設定
    - [ ] Upload Widget 実装
-   - [ ] 削除API 実装
+   - [ ] Cloudinary を消す関数の実装
 
 2. **ファイル管理**
    - [ ] Attachment テーブル作成
@@ -618,6 +650,6 @@ export function TaskDetailWithAttachments({ taskId }: { taskId: string }) {
 - **Upload Widget**: ブラウザからの直接アップロード
 - **Attachment**: タスク ↔️ ファイル の関連付け
 - **Next.js Image**: 自動最適化・遅延ロード
-- **削除権限**: アップロード者 OR タスク作成者
+- **削除権限**: 編集権限を持つアップロード者 OR タスク作成者
 
 次回(Day 16)はリアルタイム通知・WebSocket です。

@@ -116,6 +116,8 @@ export function throwConflict(message: string): never {
 
 **実際の使用例**:
 
+この例は FORBIDDEN の返し方を見るために、追加できる人を OWNER だけに絞っています。Day 9 で作る create では、VIEWER を除くメンバー(canEdit)が追加できます。
+
 ```typescript
 // filepath: src/server/api/routers/task.ts
 import { throwBadRequest, throwNotFound, throwForbidden } from '../utils/errors';
@@ -126,7 +128,7 @@ export const taskRouter = createTRPCRouter({
       z.object({
         title: z.string().min(1, 'タイトルは必須です'),
         description: z.string().optional(),
-        projectId: z.string().optional(),
+        projectId: z.string().min(1, 'プロジェクトを選んでください'),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -135,20 +137,19 @@ export const taskRouter = createTRPCRouter({
         throwBadRequest('タイトルは100文字以内です');
       }
 
-      // プロジェクトが存在するか確認
-      if (input.projectId) {
-        const project = await prisma.project.findUnique({
-          where: { id: input.projectId },
-        });
+      // プロジェクトが存在するか確認(タスクは必ずプロジェクトに属する)
+      const project = await prisma.project.findUnique({
+        where: { id: input.projectId },
+        include: { members: { where: { userId: ctx.session.userId } } },
+      });
 
-        if (!project) {
-          throwNotFound('プロジェクト');
-        }
+      if (!project) {
+        throwNotFound('プロジェクト');
+      }
 
-        // プロジェクトのオーナーのみ追加可
-        if (project.ownerId !== ctx.session.userId) {
-          throwForbidden('このプロジェクトにタスクを追加する権限がありません');
-        }
+      // プロジェクトのオーナーのみ追加可
+      if (project.members[0]?.role !== 'OWNER') {
+        throwForbidden('このプロジェクトにタスクを追加する権限がありません');
       }
 
       const task = await prisma.task.create({
@@ -156,7 +157,7 @@ export const taskRouter = createTRPCRouter({
           title: input.title,
           description: input.description,
           projectId: input.projectId,
-          creatorId: ctx.session.userId,
+          createdById: ctx.session.userId,
           status: 'TODO',
           priority: 'MEDIUM',
         },
@@ -178,7 +179,7 @@ export const taskRouter = createTRPCRouter({
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/forms/task-create-form.tsx
+// filepath: src/component/forms/task-create-form.tsx
 'use client';
 
 import { useState } from 'react';
@@ -284,7 +285,6 @@ export function TaskCreateForm() {
           }
           disabled={createTask.isPending || projects.isLoading}
         >
-          <MenuItem value=''>なし</MenuItem>
           {projects.data?.map((p) => (
             <MenuItem key={p.id} value={p.id}>
               {p.name}
@@ -321,95 +321,113 @@ export function TaskCreateForm() {
 
 ```typescript
 // filepath: src/server/api/trpc.ts
-import { getSession } from '@/lib/session';
+import { initTRPC, TRPCError } from '@trpc/server';
+import superjson from 'superjson';
+import { ZodError } from 'zod';
+import { USER_ROLE } from '@/lib/constant/roles';
 import { prisma } from '@/lib/prisma';
-import { InitTRPCContext, TRPCError } from '@trpc/server';
+import { getSession } from '@/lib/session';
 
-// コンテキストの型定義
-export interface Context {
-  session?: {
-    userId: string;
-  };
-  user?: {
-    id: string;
-    email: string;
-    name: string;
-    role: 'USER' | 'ADMIN';
-  };
-}
-
-/**
- * tRPCを初期化する前に、コンテキスト(リクエスト情報)を構築
- */
-export const createTRPCContext = async () => {
+export const createTRPCContext = async (opts: { headers: Headers }) => {
   const session = await getSession();
-
-  let user = null;
-  if (session) {
-    user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-      },
-    });
-  }
 
   return {
     session,
-    user,
+    ...opts,
   };
 };
 
-const t = initTRPC.context<typeof createTRPCContext>().create();
+export type Context = Awaited<ReturnType<typeof createTRPCContext>>;
 
-export const createTRPCRouter = t.router;
-
-// ✅ public: 認証不要
-export const publicProcedure = t.procedure;
-
-// 🔒 protected: セッション必須
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
-  if (!ctx.session) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' });
-  }
-
-  return next({
-    ctx: {
-      session: ctx.session,
-      user: ctx.user!, // 型安全性を確保
-    },
-  });
+const t = initTRPC.context<Context>().create({
+  transformer: superjson,
+  errorFormatter({ shape, error }) {
+    return {
+      ...shape,
+      data: {
+        ...shape.data,
+        zodError: error.cause instanceof ZodError ? error.cause.flatten() : null,
+      },
+    };
+  },
 });
 
-// 👑 admin: ADMIN ロール必須
-export const adminProcedure = t.procedure.use(({ ctx, next }) => {
-  if (!ctx.session) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' });
+const isAuthenticated = t.middleware(async ({ ctx, next }) => {
+  if (!ctx.session?.userId) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'ログインが必要です',
+    });
   }
 
-  if (ctx.user?.role !== 'ADMIN') {
+  const currentUser = await prisma.user.findUnique({
+    where: { id: ctx.session.userId },
+    select: {
+      id: true,
+      role: true,
+      isActive: true,
+      sessionVersion: true,
+    },
+  });
+
+  if (!currentUser) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'ユーザーが見つかりません',
+    });
+  }
+
+  if (!currentUser.isActive) {
     throw new TRPCError({
       code: 'FORBIDDEN',
-      message: '管理者のみアクセス可能です',
+      message: 'このアカウントは無効化されています',
+    });
+  }
+
+  // JWTはステートレスで個別失効できないため、発行時のsvとDBのsessionVersionを照合する。
+  // パスワード変更・ログアウト・無効化で繰り上がった後の旧トークンはここで拒否される
+  if (currentUser.sessionVersion !== ctx.session.sv) {
+    throw new TRPCError({
+      code: 'UNAUTHORIZED',
+      message: 'セッションが無効になりました。再度ログインしてください',
     });
   }
 
   return next({
     ctx: {
-      session: ctx.session,
-      user: ctx.user,
+      session: {
+        ...ctx.session,
+        role: currentUser.role,
+      },
+      // この先のプロシージャで ctx.user.id や ctx.user.role を使えるようにする
+      user: currentUser,
     },
   });
 });
+
+// 単独使用するとctx.sessionがnullのまま通過してしまうため、isAuthenticated経由で使用する
+const isAdmin = t.middleware(async ({ ctx, next }) => {
+  if (ctx.session?.role !== USER_ROLE.ADMIN) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: '管理者権限が必要です',
+    });
+  }
+
+  return next({ ctx });
+});
+
+export const createTRPCRouter = t.router;
+export const publicProcedure = t.procedure;
+export const protectedProcedure = t.procedure.use(isAuthenticated);
+export const adminProcedure = t.procedure.use(isAuthenticated).use(isAdmin);
+export const createCallerFactory = t.createCallerFactory;
 ```
 
 **コンテキストの特徴**:
-- `createTRPCContext()`: 毎リクエストで実行
-- セッション確認 → ユーザー取得
-- プロシージャで `ctx.user` として利用可能
+- `createTRPCContext()`: 毎リクエストで実行し、Cookie からセッションを読む
+- `protectedProcedure`: DB のユーザーを確かめる(無効化された人と古いセッションは断る)
+- 確かめたユーザーは `ctx.user` として利用可能
 
 ---
 
@@ -423,60 +441,45 @@ export const adminProcedure = t.procedure.use(({ ctx, next }) => {
 
 ```typescript
 // filepath: src/server/api/middleware/logger.ts
-import { Context } from '../trpc';
+import type { Context } from '../trpc';
 
-export function createLoggerMiddleware() {
-  return async (opts: {
-    ctx: Context;
-    type: 'query' | 'mutation';
-    path: string;
-    input: unknown;
-    rawInput: unknown;
-  }) => {
-    const start = Date.now();
-
-    console.log(`[${opts.type.toUpperCase()}] ${opts.path}`);
-    console.log(`User: ${opts.ctx.user?.id || 'anonymous'}`);
-    console.log(`Input:`, opts.input);
-
-    try {
-      const result = await opts.next();
-      const duration = Date.now() - start;
-
-      console.log(`✓ Success (${duration}ms)`);
-      return result;
-    } catch (error) {
-      const duration = Date.now() - start;
-
-      console.error(`✗ Error (${duration}ms):`, error);
-      throw error;
-    }
-  };
+interface LoggerOptions<TResult> {
+  ctx: Context;
+  type: 'query' | 'mutation' | 'subscription';
+  path: string;
+  next: () => Promise<TResult>;
 }
 
-// tRPC 初期化時に追加
-const t = initTRPC.context<typeof createTRPCContext>().create({
-  isServer: true,
-  allowOutsideOfServer: true,
-});
+export function createLoggerMiddleware() {
+  return async <TResult extends { ok: boolean }>(opts: LoggerOptions<TResult>) => {
+    const start = Date.now();
+    const result = await opts.next();
+    const duration = Date.now() - start;
+    const user = opts.ctx.session?.userId ?? 'anonymous';
+    const mark = result.ok ? '✓ Success' : '✗ Error';
 
+    console.log(`[${opts.type.toUpperCase()}] ${opts.path} user=${user} ${mark} (${duration}ms)`);
+    return result;
+  };
+}
+```
+
+`next()` は後ろの処理がエラーになっても例外を投げず、`ok: false` の結果を返します。そのため成功と失敗は `result.ok` で見分けます。入力値はログに出しません。ログイン API の入力にはパスワードが含まれるためです。
+
+使うときは `trpc.ts` のプロシージャに `.use()` でつなぎます。
+
+```typescript
+// filepath: src/server/api/trpc.ts (抜粋)
+import { createLoggerMiddleware } from './middleware/logger';
+
+// publicProcedure の定義に .use() を足す
 export const publicProcedure = t.procedure.use(createLoggerMiddleware());
-export const protectedProcedure = t.procedure
-  .use(createLoggerMiddleware())
-  .use(authMiddleware);
 ```
 
 **ログ出力例**:
 ```
-[MUTATION] task.create
-User: user_123
-Input: { title: 'Review PR', projectId: 'proj_456' }
-✓ Success (145ms)
-
-[QUERY] task.list
-User: user_123
-Input: {}
-✓ Success (89ms)
+[MUTATION] task.create user=user_123 ✓ Success (145ms)
+[QUERY] task.list user=user_123 ✓ Success (89ms)
 ```
 
 ---
@@ -495,6 +498,7 @@ Input: {}
 // filepath: src/server/api/routers/admin.ts
 import { adminProcedure, createTRPCRouter } from '../trpc';
 import { prisma } from '@/lib/prisma';
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
 export const adminRouter = createTRPCRouter({

@@ -109,7 +109,7 @@ export default function DashboardLayout({
 **コードの仕組み解説**:
 
 ```typescript
-// filepath: src/components/layout/dashboard-nav.tsx
+// filepath: src/component/layout/dashboard-nav.tsx
 'use client';
 
 import {
@@ -207,9 +207,11 @@ export function DashboardNav() {
 
 #### Step 2.1: タスク一覧取得APIを実装(所要時間:10分)
 
-**このステップで学ぶこと**: 認証済みユーザーのタスクを取得するtRPCルーター。
+**このステップで学ぶこと**: 自分が参加しているプロジェクトのタスクを取得するtRPCルーター。
 
-**なぜ必要?**: セッションを確認してから、そのユーザーのタスクのみを取得します。Day 3(Prisma)+ Day 6(認証)の統合です。
+**なぜ必要?**: セッションを確認してから、参加しているプロジェクトのタスクだけを取得します。作成者や担当者でも、プロジェクトから外れた人には見せません。Day 3(Prisma)+ Day 6(認証)の統合です。
+
+**権限の確認**: 配布済みの `_helpers/permission.ts` の `assertMemberPermission` を使います。メンバーでなければ FORBIDDEN を返し、第2引数に `'canEdit'` を渡すと VIEWER を、`'canDelete'` を渡すと OWNER と ADMIN 以外を断ります。中身は Day 16 で読みます。
 
 **コードの仕組み解説**:
 
@@ -217,22 +219,20 @@ export function DashboardNav() {
 // filepath: src/server/api/routers/task.ts
 import { createTRPCRouter, protectedProcedure } from '../trpc';
 import { prisma } from '@/lib/prisma';
+import { TRPCError } from '@trpc/server';
+import { assertMemberPermission } from './_helpers/permission';
 
 export const taskRouter = createTRPCRouter({
-  // ユーザーのすべてのタスクを取得
+  // 参加しているプロジェクトのタスクを取得
   list: protectedProcedure.query(async ({ ctx }) => {
     const tasks = await prisma.task.findMany({
       where: {
-        // 現在のユーザーが作成したタスク
-        // OR 割り当てられたタスク
-        OR: [
-          { creatorId: ctx.session.userId },
-          { assigneeId: ctx.session.userId },
-        ],
+        // 自分がメンバーのプロジェクトのタスクだけ
+        project: { members: { some: { userId: ctx.session.userId } } },
       },
       include: {
         project: true,
-        creator: {
+        createdBy: {
           select: { id: true, name: true, avatar: true },
         },
         assignee: {
@@ -252,23 +252,24 @@ export const taskRouter = createTRPCRouter({
       const task = await prisma.task.findUnique({
         where: { id: input.id },
         include: {
-          project: true,
-          creator: true,
-          assignee: true,
+          // 自分のメンバー情報だけを一緒に取り、権限の確認に使う
+          project: { include: { members: { where: { userId: ctx.session.userId } } } },
+          // User をそのまま取ると password(ハッシュ)もブラウザに届くので、項目を選ぶ
+          createdBy: { select: { id: true, name: true, avatar: true } },
+          assignee: { select: { id: true, name: true, avatar: true } },
           comments: {
-            include: { author: true },
+            include: { user: { select: { id: true, name: true, avatar: true } } },
             orderBy: { createdAt: 'desc' },
           },
         },
       });
 
-      // 権限チェック: 本人、割り当て先、プロジェクトメンバーのみアクセス可
-      if (
-        task?.creatorId !== ctx.session.userId &&
-        task?.assigneeId !== ctx.session.userId
-      ) {
-        throw new Error('このタスクにはアクセスできません');
+      if (!task) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'タスクが見つかりません' });
       }
+
+      // 権限チェック: プロジェクトのメンバーだけが読める
+      assertMemberPermission(task.project.members);
 
       return task;
     }),
@@ -447,12 +448,12 @@ npx prisma studio
 
 # 5. セッション確認
 # DevTools → Application → Cookies → localhost:3000
-# sessionToken があり、httpOnly = true か確認
+# session があり、httpOnly = true か確認
 
 # 6. ログアウト
 # メニューの「ログアウト」をクリック
 # 自動的にログイン画面にリダイレクト
-# sessionToken が削除される
+# session が削除される
 ```
 
 ---

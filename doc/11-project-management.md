@@ -75,24 +75,24 @@ export const projectRouter = createTRPCRouter({
           name: input.name,
           description: input.description,
           color: input.color,
-          ownerId: ctx.user.id,
-          // オーナーを自動的にメンバーに追加
+          // 作成者を OWNER ロールのメンバーとして登録
           members: {
-            connect: [{ id: ctx.user.id }],
+            create: { userId: ctx.session.userId, role: 'OWNER' },
           },
         },
         include: {
-          owner: {
-            select: { id: true, name: true, avatar: true },
-          },
           members: {
-            select: { id: true, name: true, avatar: true, email: true },
+            include: {
+              user: {
+                select: { id: true, name: true, avatar: true, email: true },
+              },
+            },
           },
         },
       });
 
       console.log(
-        `[AUDIT] Project created: ${project.id} by ${ctx.user.id}`
+        `[AUDIT] Project created: ${project.id} by ${ctx.session.userId}`
       );
 
       return project;
@@ -103,10 +103,10 @@ export const projectRouter = createTRPCRouter({
 **Prismaリレーション**:
 ```typescript
 members: {
-  connect: [{ id: ctx.user.id }]
+  create: { userId: ctx.session.userId, role: 'OWNER' }
 }
-// → 既存ユーザーをメンバーとして関連付け
-// (Userテーブルに新規作成ではなく、既存ユーザーを接続)
+// → 中間テーブル ProjectMember に行を作り、作成者をオーナーにする
+// (User は新しく作らず、userId で既存ユーザーを指す)
 ```
 
 ---
@@ -115,7 +115,7 @@ members: {
 
 **このステップで学ぶこと**: ユーザーが関与しているプロジェクトを抽出。
 
-**なぜ必要?**: ユーザーが見られるのは「オーナーのプロジェクト」または「メンバーとして参加しているプロジェクト」のみです。
+**なぜ必要?**: ユーザーが見られるのは「メンバーとして参加しているプロジェクト」のみです。オーナーも `ProjectMember` に `role: 'OWNER'` の行を持つので、この条件に含まれます。
 
 **コードの仕組み解説**:
 
@@ -126,17 +126,15 @@ export const projectRouter = createTRPCRouter({
   list: protectedProcedure.query(async ({ ctx }) => {
     const projects = await prisma.project.findMany({
       where: {
-        OR: [
-          { ownerId: ctx.user.id },
-          { members: { some: { id: ctx.user.id } } },
-        ],
+        members: { some: { userId: ctx.session.userId } },
       },
       include: {
-        owner: {
-          select: { id: true, name: true, avatar: true },
-        },
         members: {
-          select: { id: true, name: true, avatar: true },
+          include: {
+            user: {
+              select: { id: true, name: true, avatar: true },
+            },
+          },
         },
         _count: {
           select: { tasks: true },
@@ -155,15 +153,16 @@ export const projectRouter = createTRPCRouter({
       const project = await prisma.project.findUnique({
         where: { id: input.id },
         include: {
-          owner: {
-            select: { id: true, name: true, avatar: true, email: true },
-          },
           members: {
-            select: { id: true, name: true, avatar: true, email: true },
+            include: {
+              user: {
+                select: { id: true, name: true, avatar: true, email: true },
+              },
+            },
           },
           tasks: {
             include: {
-              creator: { select: { id: true, name: true } },
+              createdBy: { select: { id: true, name: true } },
               assignee: { select: { id: true, name: true } },
             },
             orderBy: { createdAt: 'desc' },
@@ -178,12 +177,10 @@ export const projectRouter = createTRPCRouter({
         });
       }
 
-      // 権限チェック: オーナー OR メンバーのみアクセス可
-      const isMemberOrOwner =
-        project.ownerId === ctx.user.id ||
-        project.members.some((m) => m.id === ctx.user.id);
+      // 権限チェック: メンバー(オーナーを含む)のみアクセス可
+      const isMember = project.members.some((m) => m.userId === ctx.session.userId);
 
-      if (!isMemberOrOwner) {
+      if (!isMember) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'このプロジェクトにはアクセス権限がありません',
@@ -230,7 +227,7 @@ export const projectRouter = createTRPCRouter({
       // 1. プロジェクト取得 + 権限チェック
       const project = await prisma.project.findUnique({
         where: { id: input.projectId },
-        select: { id: true, ownerId: true, members: true },
+        select: { id: true, members: true },
       });
 
       if (!project) {
@@ -241,7 +238,10 @@ export const projectRouter = createTRPCRouter({
       }
 
       // オーナーのみメンバー追加可
-      if (project.ownerId !== ctx.user.id) {
+      const isOwner = project.members.some(
+        (m) => m.userId === ctx.session.userId && m.role === 'OWNER'
+      );
+      if (!isOwner) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'メンバーを追加する権限がありません',
@@ -269,7 +269,7 @@ export const projectRouter = createTRPCRouter({
       }
 
       // 3. 既にメンバーか確認
-      if (project.members.some((m) => m.id === input.userId)) {
+      if (project.members.some((m) => m.userId === input.userId)) {
         throw new TRPCError({
           code: 'CONFLICT',
           message: 'このユーザーは既にメンバーです',
@@ -281,18 +281,23 @@ export const projectRouter = createTRPCRouter({
         where: { id: input.projectId },
         data: {
           members: {
-            connect: { id: input.userId },
+            // role は省略すると MEMBER になる
+            create: { userId: input.userId },
           },
         },
         include: {
           members: {
-            select: { id: true, name: true, avatar: true, email: true },
+            include: {
+              user: {
+                select: { id: true, name: true, avatar: true, email: true },
+              },
+            },
           },
         },
       });
 
       console.log(
-        `[AUDIT] Member added: ${input.userId} to ${input.projectId} by ${ctx.user.id}`
+        `[AUDIT] Member added: ${input.userId} to ${input.projectId} by ${ctx.session.userId}`
       );
 
       return updated;
@@ -326,8 +331,7 @@ export const projectRouter = createTRPCRouter({
         where: { id: input.projectId },
         select: {
           id: true,
-          ownerId: true,
-          members: { select: { id: true } },
+          members: { select: { userId: true, role: true } },
         },
       });
 
@@ -341,10 +345,11 @@ export const projectRouter = createTRPCRouter({
       // 2. 権限チェック
       // ケース1: オーナー → 誰でも削除可
       // ケース2: メンバー → 自分自身のみ削除(退出)可
-      const isOwner = project.ownerId === ctx.user.id;
-      const isOwnRemoval = input.userId === ctx.user.id;
+      const me = project.members.find((m) => m.userId === ctx.session.userId);
+      const isOwnRemoval = input.userId === ctx.session.userId;
 
-      if (!isOwner && !isOwnRemoval) {
+      // 参加していない人は、自分を外す形でも通さない(返り値にプロジェクトの情報が入るため)
+      if (!me || (me.role !== 'OWNER' && !isOwnRemoval)) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'メンバーを削除する権限がありません',
@@ -352,7 +357,10 @@ export const projectRouter = createTRPCRouter({
       }
 
       // 3. オーナーの削除を防止
-      if (input.userId === project.ownerId) {
+      const isTargetOwner = project.members.some(
+        (m) => m.userId === input.userId && m.role === 'OWNER'
+      );
+      if (isTargetOwner) {
         throw new TRPCError({
           code: 'BAD_REQUEST',
           message: 'プロジェクトオーナーは削除できません',
@@ -360,22 +368,37 @@ export const projectRouter = createTRPCRouter({
       }
 
       // 4. メンバー削除
-      const updated = await prisma.project.update({
-        where: { id: input.projectId },
-        data: {
-          members: {
-            disconnect: { id: input.userId },
+      // 担当が残るとメンバーでない人が担当者になるので、未完了の担当も同時に外す
+      const [updated] = await prisma.$transaction([
+        prisma.project.update({
+          where: { id: input.projectId },
+          data: {
+            members: {
+              deleteMany: { userId: input.userId },
+            },
           },
-        },
-        include: {
-          members: {
-            select: { id: true, name: true, avatar: true },
+          include: {
+            members: {
+              include: {
+                user: {
+                  select: { id: true, name: true, avatar: true },
+                },
+              },
+            },
           },
-        },
-      });
+        }),
+        prisma.task.updateMany({
+          where: {
+            projectId: input.projectId,
+            assigneeId: input.userId,
+            status: { notIn: ['DONE', 'CANCELLED'] },
+          },
+          data: { assigneeId: null },
+        }),
+      ]);
 
       console.log(
-        `[AUDIT] Member removed: ${input.userId} from ${input.projectId} by ${ctx.user.id}`
+        `[AUDIT] Member removed: ${input.userId} from ${input.projectId} by ${ctx.session.userId}`
       );
 
       return updated;
@@ -404,7 +427,7 @@ export const projectRouter = createTRPCRouter({
       // 権限チェック
       const project = await prisma.project.findUnique({
         where: { id: input.id },
-        select: { ownerId: true, members: { select: { id: true } } },
+        select: { members: { select: { userId: true } } },
       });
 
       if (!project) {
@@ -414,11 +437,9 @@ export const projectRouter = createTRPCRouter({
         });
       }
 
-      const isMemberOrOwner =
-        project.ownerId === ctx.user.id ||
-        project.members.some((m) => m.id === ctx.user.id);
+      const isMember = project.members.some((m) => m.userId === ctx.session.userId);
 
-      if (!isMemberOrOwner) {
+      if (!isMember) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'アクセス権限がありません',
@@ -519,9 +540,9 @@ const [total, completed, todo, inProgress] = await Promise.all([
 
 ## まとめ
 
-- **OR条件**: where { OR: [...] } でオーナー OR メンバーを確認
-- **リレーション操作**: connect/disconnect でメンバー追加削除
-- **権限チェック**: API毎に ownerId/members を確認
+- **メンバー条件**: where { members: { some: { userId } } } で参加中のプロジェクトを絞る
+- **リレーション操作**: ProjectMember の作成と削除でメンバーを追加・削除
+- **権限チェック**: API毎に members の userId と role を確認
 - **并列実行**: Promise.all で複数クエリを効率化
 - **groupBy**: 集計データ取得(グラフ用)
 

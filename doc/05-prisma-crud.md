@@ -206,8 +206,8 @@ const task = await prisma.task.findUnique({
   where: { id: 'task-123' },
   include: {
     project: true,        // ProjectFullを取得
-    createdBy: true,      // 作成者(User)を取得
-    assignee: true,       // 担当者(User)を取得
+    createdBy: { select: { id: true, name: true, avatar: true } }, // 作成者(User)を取得
+    assignee: { select: { id: true, name: true, avatar: true } },  // 担当者(User)を取得
     comments: true,       // すべてのコメントを取得
   },
 });
@@ -262,7 +262,7 @@ import { prisma } from '@/lib/prisma';
 // includeを使う場合(すべてのフィールドを取得)
 const task1 = await prisma.task.findUnique({
   where: { id: 'task-123' },
-  include: { createdBy: true }, // Userのすべてのフィールド
+  include: { createdBy: true }, // Userのすべてのフィールド(passwordのハッシュも含むので、ブラウザに返さない)
 });
 
 // selectを使う場合(特定フィールドだけ)
@@ -312,14 +312,14 @@ const task = await prisma.task.findUnique({
   where: { id: 'task-123' },
   include: {
     project: true,
-    createdBy: true,
+    createdBy: { select: { id: true, name: true, email: true } },
   },
 });
 
 // task の型は:
 // Task & {
 //   project: Project;
-//   createdBy: User;
+//   createdBy: Pick<User, 'id' | 'name' | 'email'>;
 // }
 
 // 使用例

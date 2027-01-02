@@ -46,36 +46,14 @@ import { prisma } from '@/lib/prisma';
 import { TRPCError } from '@trpc/server';
 import { protectedProcedure, createTRPCRouter } from '../trpc';
 import { z } from 'zod';
+import { findTaskWithPermission } from './_helpers/permission';
 
 export const taskRouter = createTRPCRouter({
   delete: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      // 1. タスク存在確認
-      const task = await prisma.task.findUnique({
-        where: { id: input.id },
-        select: {
-          id: true,
-          creatorId: true,
-          assigneeId: true,
-        },
-      });
-
-      if (!task) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'タスクが見つかりません',
-        });
-      }
-
-      // 2. 権限確認: 作成者のみ削除可
-      // (割り当て先ユーザーは削除不可)
-      if (task.creatorId !== ctx.user.id) {
-        throw new TRPCError({
-          code: 'FORBIDDEN',
-          message: 'このタスクを削除する権限がありません',
-        });
-      }
+      // 1. タスク存在確認 + 2. 権限確認: 削除できるのは OWNER と ADMIN だけ
+      await findTaskWithPermission(input.id, ctx.session.userId, 'canDelete');
 
       // 3. 関連コメントを削除(カスケード削除)
       await prisma.comment.deleteMany({
@@ -87,7 +65,7 @@ export const taskRouter = createTRPCRouter({
         where: { id: input.id },
       });
 
-      console.log(`[AUDIT] Task deleted: ${input.id} by ${ctx.user.id}`);
+      console.log(`[AUDIT] Task deleted: ${input.id} by ${ctx.session.userId}`);
 
       return {
         success: true,
@@ -179,6 +157,7 @@ export type ListTasksFilter = z.infer<typeof listTasksFilterSchema>;
 
 ```typescript
 // filepath: src/server/api/routers/task.ts
+import type { Prisma } from '@prisma/client';
 import { listTasksFilterSchema } from '../schemas/task';
 
 export const taskRouter = createTRPCRouter({
@@ -186,13 +165,10 @@ export const taskRouter = createTRPCRouter({
     .input(listTasksFilterSchema)
     .query(async ({ ctx, input }) => {
       // 1. where句を動的に構築
-      const whereConditions = {
-        // 本人が作成 OR 割り当てられたタスク
-        OR: [
-          { creatorId: ctx.user.id },
-          { assigneeId: ctx.user.id },
-        ],
-      } as any;
+      const whereConditions: Prisma.TaskWhereInput = {
+        // 自分がメンバーのプロジェクトのタスクだけ
+        project: { members: { some: { userId: ctx.session.userId } } },
+      };
 
       // 検索テキスト: title OR description に含まれるか
       if (input.search) {
@@ -264,7 +240,7 @@ export const taskRouter = createTRPCRouter({
           project: {
             select: { id: true, name: true },
           },
-          creator: {
+          createdBy: {
             select: { id: true, name: true, avatar: true },
           },
           assignee: {
@@ -287,9 +263,9 @@ export const taskRouter = createTRPCRouter({
 // OR: 低priority OR 中priority
 { priority: { in: ['LOW', 'MEDIUM'] } }
 
-// AND: (作成者 OR 割り当て先) AND ステータスが TODO
+// AND: 参加しているプロジェクト AND ステータスが TODO
 {
-  OR: [{ creatorId: '...' }, { assigneeId: '...' }],
+  project: { members: { some: { userId: '...' } } },
   status: 'TODO'
 }
 
@@ -360,6 +336,7 @@ export function getPaginationParams(page: number, limit: number) {
 
 ```typescript
 // filepath: src/server/api/routers/task.ts
+import type { Prisma } from '@prisma/client';
 import { paginationSchema, getPaginationParams } from '../schemas/pagination';
 
 export const taskRouter = createTRPCRouter({
@@ -374,12 +351,9 @@ export const taskRouter = createTRPCRouter({
       const { page, limit, ...filterInput } = input;
 
       // where句を構築(Step 2.2と同じ)
-      const whereConditions = {
-        OR: [
-          { creatorId: ctx.user.id },
-          { assigneeId: ctx.user.id },
-        ],
-      } as any;
+      const whereConditions: Prisma.TaskWhereInput = {
+        project: { members: { some: { userId: ctx.session.userId } } },
+      };
 
       // フィルタ条件を追加(省略)
       if (filterInput.search) {
@@ -406,7 +380,7 @@ export const taskRouter = createTRPCRouter({
         orderBy: { [filterInput.sortBy]: filterInput.sortOrder },
         include: {
           project: { select: { id: true, name: true } },
-          creator: { select: { id: true, name: true, avatar: true } },
+          createdBy: { select: { id: true, name: true, avatar: true } },
           assignee: { select: { id: true, name: true, avatar: true } },
         },
       });
@@ -444,7 +418,8 @@ import {
   Select,
   MenuItem,
 } from '@mui/material';
-import { api } from '@trpc/react';
+import { api } from '@/trpc/react';
+import { listTasksFilterSchema } from '@/server/api/schemas/task';
 
 export default function TasksPage() {
   const [page, setPage] = useState(1);
@@ -459,7 +434,7 @@ export default function TasksPage() {
     page,
     limit: 20,
     search: filters.search,
-    status: filters.status as any,
+    status: listTasksFilterSchema.shape.status.safeParse(filters.status).data,
   });
 
   const handlePageChange = (
@@ -526,7 +501,7 @@ export default function TasksPage() {
 以下の内容を実装できたことを確認:
 
 1. **タスク削除**
-   - [ ] 権限チェック(作成者のみ)
+   - [ ] 権限チェック(OWNER と ADMIN のみ)
    - [ ] 関連データも一緒に削除
 
 2. **検索・フィルタリング**

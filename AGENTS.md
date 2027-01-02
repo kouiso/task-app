@@ -44,7 +44,7 @@ redmine-clone（Flask/Python実装）の完全リプレイス版として、最�
 | ORM | Prisma 6 + PostgreSQL 16 |
 | スタイル | Tailwind CSS v4 + shadcn/ui |
 | テスト | Vitest 5 (unit) + Playwright (E2E) |
-| Linter | Biome 2 + ESLint |
+| Linter | Biome 2 |
 | デプロイ | Vercel |
 
 ### 技術スタック（変更禁止）
@@ -66,7 +66,7 @@ redmine-clone（Flask/Python実装）の完全リプレイス版として、最�
 - **bcryptjs** - パスワードハッシュ化
 
 #### 開発ツール
-- **Biome 2.4.15** - リンター・フォーマッター（基本はBiome、足りない場合のみESLint）
+- **Biome 2.4.15** - リンター・フォーマッター
 - **Vitest 5.0.1** - テストフレームワーク
 - **Husky + lint-staged** - Git hooks
 - **Turbopack** - 高速バンドラー（Next.js内蔵）
@@ -96,7 +96,8 @@ npm run db:studio    # Prisma Studio 起動
 
 - **コメント**: 日本語、「なぜ」のみ
 - **コミットメッセージ**: 英語 Conventional Commits（`feat:`, `fix:`, `chore:` 等）
-- `any` 型禁止・`@ts-ignore` 禁止・`eslint-disable` コメント禁止（根本解決する）
+- `eslint-disable` コメント・`@ts-expect-error` 禁止（根本解決する）
+- Markdown のコードブロックなど lint が見ないコードにも、`any` と `@ts-ignore` を書かない（教材の `material/` を含む。レビューでは [MUST]）
 - Prisma: `findFirstOrThrow` / `findUniqueOrThrow` を活用（null チェック削減）
 - `git reset --hard/--soft/--mixed` 禁止
 - `--no-verify` 禁止・`--force`（`--force-with-lease` 以外）禁止
@@ -255,7 +256,10 @@ CIの `scripts/check-naming-convention.sh` が全トラックファイルを機�
 
 ## レビュー
 
-- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘と CodeRabbit の指摘をすべて解決する。
+- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘と CodeRabbit の指摘をすべて解決する。加えて、今の head に「判定: must 0件」がある事もマージの条件にする。判定は、作った AI とは別のレビュー役が出した物だけを数える。PR に付いた Devin Review と CodeRabbit の指摘は、全部に返信し、`.agents/skills/rule-code-review/SKILL.md` に従って閉じる。PR の範囲の中で、動きの誤り・データ・安全の不具合を指す指摘は、印の色や重さの表示を問わず直し、直した commit を返信する。誤検知は、根拠を返信して閉じる。
+- レビューの手順: `.agents/skills/rule-code-review/SKILL.md`
+- 手元の検査: `npm run lint && npm run type-check && npm test`
+- PR の base: `main`
 
 ## 外部の skill
 

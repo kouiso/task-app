@@ -127,22 +127,22 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 /**
  * パターン2: 所有権チェック(自分のリソースのみ)
  */
-if (task.creatorId !== ctx.user.id) {
+if (comment.userId !== ctx.session.userId) {
   throw new TRPCError({
     code: 'FORBIDDEN',
     message: '権限がありません',
   });
 }
-// 使用例: task.update, task.delete, comment.delete など
+// 使用例: comment.delete(プロジェクトの編集権限の確認と組み合わせる)
 
 /**
  * パターン3: メンバーシップチェック(プロジェクトメンバーのみ)
  */
-const isMember = project.members.some((m) => m.id === ctx.user.id);
-if (!isMember && project.ownerId !== ctx.user.id) {
+const isMember = project.members.some((m) => m.userId === ctx.user.id);
+if (!isMember) {
   throw new TRPCError({ code: 'FORBIDDEN' });
 }
-// 使用例: project.getById, project.addMember など
+// 使用例: project.getById, project.getStats など
 
 /**
  * パターン4: ロールチェック(ADMINのみ)
@@ -190,13 +190,13 @@ Response: { user: { id: 'user_a', name: 'Alice', ... } }
 // 2. ユーザーA がプロジェクト作成
 POST /api/trpc/project.create
 Input: { name: 'Web開発', description: '新規Webアプリ' }
-Response: { id: 'proj_123', name: 'Web開発', ownerId: 'user_a', ... }
+Response: { id: 'proj_123', name: 'Web開発', members: [{ userId: 'user_a', role: 'OWNER', ... }], ... }
 ✓ プロジェクト作成できる
 
 // 3. ユーザーB をメンバーに追加
 POST /api/trpc/project.addMember
 Input: { projectId: 'proj_123', userId: 'user_b' }
-Response: { members: [{ id: 'user_a', ... }, { id: 'user_b', ... }] }
+Response: { members: [{ userId: 'user_a', role: 'OWNER', ... }, { userId: 'user_b', role: 'MEMBER', ... }] }
 ✓ メンバー追加できる
 
 // 4. ユーザーA がタスク作成(割り当て: ユーザーB)
@@ -213,7 +213,7 @@ Response: { id: 'task_456', title: 'データベース設計', ... }
 // 5. ユーザーB がコメント追加
 POST /api/trpc/comment.create
 Input: { taskId: 'task_456', content: '明日から始めます' }
-Response: { id: 'cmt_789', content: '明日から始めます', author: { id: 'user_b', ... } }
+Response: { id: 'cmt_789', content: '明日から始めます', user: { id: 'user_b', ... } }
 ✓ コメント投稿できる
 
 // 6. ユーザーB がステータスを IN_PROGRESS に変更
@@ -404,7 +404,7 @@ Day 21: 最終確認・まとめ
 
 2. **権限・セキュリティ**
    - [ ] protectedProcedure での認証確認
-   - [ ] 所有権チェック(creator)
+   - [ ] 所有権チェック(投稿者本人)
    - [ ] メンバーシップチェック
    - [ ] ロールチェック(ADMIN)
 
