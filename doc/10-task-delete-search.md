@@ -56,7 +56,7 @@ export const taskRouter = createTRPCRouter({
         where: { id: input.id },
         select: {
           id: true,
-          creatorId: true,
+          createdById: true,
           assigneeId: true,
         },
       });
@@ -70,7 +70,7 @@ export const taskRouter = createTRPCRouter({
 
       // 2. 権限確認: 作成者のみ削除可
       // (割り当て先ユーザーは削除不可)
-      if (task.creatorId !== ctx.user.id) {
+      if (task.createdById !== ctx.user.id) {
         throw new TRPCError({
           code: 'FORBIDDEN',
           message: 'このタスクを削除する権限がありません',
@@ -190,7 +190,7 @@ export const taskRouter = createTRPCRouter({
       const whereConditions: Prisma.TaskWhereInput = {
         // 本人が作成 OR 割り当てられたタスク
         OR: [
-          { creatorId: ctx.user.id },
+          { createdById: ctx.user.id },
           { assigneeId: ctx.user.id },
         ],
       };
@@ -290,7 +290,7 @@ export const taskRouter = createTRPCRouter({
 
 // AND: (作成者 OR 割り当て先) AND ステータスが TODO
 {
-  OR: [{ creatorId: '...' }, { assigneeId: '...' }],
+  OR: [{ createdById: '...' }, { assigneeId: '...' }],
   status: 'TODO'
 }
 
@@ -378,7 +378,7 @@ export const taskRouter = createTRPCRouter({
       // where句を構築(Step 2.2と同じ)
       const whereConditions: Prisma.TaskWhereInput = {
         OR: [
-          { creatorId: ctx.user.id },
+          { createdById: ctx.user.id },
           { assigneeId: ctx.user.id },
         ],
       };
@@ -447,15 +447,11 @@ import {
   MenuItem,
 } from '@mui/material';
 import { api } from '@trpc/react';
-import type { ListTasksFilter } from '@/server/api/schemas/task';
+import { listTasksFilterSchema } from '@/server/api/schemas/task';
 
 export default function TasksPage() {
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState<{
-    search: string;
-    status: NonNullable<ListTasksFilter['status']> | '';
-    priority: string[];
-  }>({
+  const [filters, setFilters] = useState({
     search: '',
     status: '',
     priority: [],
@@ -466,7 +462,7 @@ export default function TasksPage() {
     page,
     limit: 20,
     search: filters.search,
-    status: filters.status || undefined,
+    status: listTasksFilterSchema.shape.status.safeParse(filters.status).data,
   });
 
   const handlePageChange = (
