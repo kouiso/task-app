@@ -451,7 +451,11 @@ import type { ListTasksFilter } from '@/server/api/schemas/task';
 
 export default function TasksPage() {
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<{
+    search: string;
+    status: NonNullable<ListTasksFilter['status']> | '';
+    priority: string[];
+  }>({
     search: '',
     status: '',
     priority: [],
@@ -462,7 +466,7 @@ export default function TasksPage() {
     page,
     limit: 20,
     search: filters.search,
-    status: filters.status as ListTasksFilter['status'],
+    status: filters.status || undefined,
   });
 
   const handlePageChange = (
