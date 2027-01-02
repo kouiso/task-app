@@ -46,6 +46,9 @@
 # - API Key: xxxxxx
 # - API Secret: xxxxxx
 
+# サーバー側で使う SDK を入れる
+npm install cloudinary
+
 # 2. .env に追加
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
@@ -399,6 +402,16 @@ export const attachmentRouter = createTRPCRouter({
       return { success: true };
     }),
 });
+```
+
+作ったルーターは `root.ts` に登録します。登録しないと、画面から `api.attachment` を呼べません。
+
+```typescript
+// filepath: src/server/api/root.ts (2行を足す)
+import { attachmentRouter } from './routers/attachment';
+
+// createTRPCRouter({ ... }) の中に足す
+  attachment: attachmentRouter,
 ```
 
 ---
